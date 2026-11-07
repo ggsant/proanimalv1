@@ -5,3 +5,6 @@ proanimal/ios/Runner/GoogleService-Info.plist
 proanimal/macos/Runner/GoogleService-Info.plist
 proanimal/lib/firebase_options.dart
 proanimal/firebase.json
+
+# Dependências Node dos testes das regras do Firestore
+proanimal/firebase/node_modules/

@@ -37,6 +37,8 @@ class PaAdminShell extends StatelessWidget {
     required this.onFooterPressed,
     this.sectionLabel = 'Gestão',
     this.notice,
+    this.signOutLabel,
+    this.onSignOut,
   });
 
   final Widget child;
@@ -48,8 +50,12 @@ class PaAdminShell extends StatelessWidget {
   final VoidCallback onFooterPressed;
   final String sectionLabel;
 
-  /// Aviso discreto no topo do conteúdo (ex.: dados temporários).
+  /// Aviso discreto no topo do conteúdo.
   final String? notice;
+
+  /// Ação de sair da sessão (ex.: "Sair"), abaixo de [footerLabel].
+  final String? signOutLabel;
+  final VoidCallback? onSignOut;
 
   @override
   Widget build(BuildContext context) {
@@ -79,6 +85,8 @@ class PaAdminShell extends StatelessWidget {
                   onFooterPressed: onFooterPressed,
                   onBrandPressed: onBrandPressed,
                   logoSize: PaSizes.sidebarLogo,
+                  signOutLabel: signOutLabel,
+                  onSignOut: onSignOut,
                 ),
               ),
             ),
@@ -117,6 +125,13 @@ class PaAdminShell extends StatelessWidget {
                 onBrandPressed();
               },
               logoSize: PaSizes.sidebarLogo,
+              signOutLabel: signOutLabel,
+              onSignOut: onSignOut == null
+                  ? null
+                  : () {
+                      Navigator.of(drawerContext).pop();
+                      onSignOut!();
+                    },
             ),
           ),
         ),
@@ -231,6 +246,8 @@ class _MenuContent extends StatelessWidget {
     required this.onFooterPressed,
     required this.onBrandPressed,
     required this.logoSize,
+    this.signOutLabel,
+    this.onSignOut,
   });
 
   final String sectionLabel;
@@ -239,6 +256,8 @@ class _MenuContent extends StatelessWidget {
   final VoidCallback onFooterPressed;
   final VoidCallback onBrandPressed;
   final double logoSize;
+  final String? signOutLabel;
+  final VoidCallback? onSignOut;
 
   @override
   Widget build(BuildContext context) {
@@ -281,47 +300,75 @@ class _MenuContent extends StatelessWidget {
             ),
           ),
           const Spacer(),
-          PaTappable(
+          _MenuButton(
+            label: footerLabel,
+            icon: Icons.open_in_new,
             onPressed: onFooterPressed,
-            borderRadius: PaRadii.mdAll,
-            hoverColor: c.onPrimary.withValues(alpha: 0.1),
-            focusRingColor: c.onPrimary,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                borderRadius: PaRadii.mdAll,
-                border: Border.all(
-                  color: c.onPrimary.withValues(alpha: 0.6),
-                  width: PaSizes.borderStrong,
-                ),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: PaSpace.md + 2,
-                  vertical: PaSpace.md,
-                ),
-                child: Row(
-                  children: [
-                    Icon(
-                      Icons.open_in_new,
-                      size: PaSizes.iconSm,
-                      color: c.onPrimary,
-                    ),
-                    const SizedBox(width: PaSpace.sm),
-                    Expanded(
-                      child: Text(
-                        footerLabel,
-                        style: pa.text.label.copyWith(
-                          color: c.onPrimary,
-                          fontSize: 14,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
           ),
+          if (signOutLabel != null && onSignOut != null) ...[
+            const SizedBox(height: PaSpace.sm),
+            _MenuButton(
+              label: signOutLabel!,
+              icon: Icons.logout,
+              onPressed: onSignOut!,
+            ),
+          ],
         ],
+      ),
+    );
+  }
+}
+
+/// Botão de contorno claro do menu escuro.
+class _MenuButton extends StatelessWidget {
+  const _MenuButton({
+    required this.label,
+    required this.icon,
+    required this.onPressed,
+  });
+
+  final String label;
+  final IconData icon;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final pa = context.pa;
+    final c = pa.colors;
+    return PaTappable(
+      onPressed: onPressed,
+      borderRadius: PaRadii.mdAll,
+      hoverColor: c.onPrimary.withValues(alpha: 0.1),
+      focusRingColor: c.onPrimary,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: PaRadii.mdAll,
+          border: Border.all(
+            color: c.onPrimary.withValues(alpha: 0.6),
+            width: PaSizes.borderStrong,
+          ),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: PaSpace.md + 2,
+            vertical: PaSpace.md,
+          ),
+          child: Row(
+            children: [
+              Icon(icon, size: PaSizes.iconSm, color: c.onPrimary),
+              const SizedBox(width: PaSpace.sm),
+              Expanded(
+                child: Text(
+                  label,
+                  style: pa.text.label.copyWith(
+                    color: c.onPrimary,
+                    fontSize: 14,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

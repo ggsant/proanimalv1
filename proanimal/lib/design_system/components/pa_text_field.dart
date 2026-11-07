@@ -32,6 +32,10 @@ class PaTextField extends StatelessWidget {
     this.inputFormatters,
     this.suffixText,
     this.counterText,
+    this.obscureText = false,
+    this.suffixIcon,
+    this.onSubmitted,
+    this.autofillHints,
   });
 
   final String label;
@@ -53,6 +57,14 @@ class PaTextField extends StatelessWidget {
 
   /// Texto de apoio à direita (ex.: contador de caracteres).
   final String? counterText;
+
+  /// Esconde o texto (senha). Use `PaPasswordField` para ter o botão de mostrar.
+  final bool obscureText;
+
+  /// Controle no fim do campo (ex.: botão de mostrar a senha).
+  final Widget? suffixIcon;
+  final ValueChanged<String>? onSubmitted;
+  final Iterable<String>? autofillHints;
 
   OutlineInputBorder _border(Color color, double width) => OutlineInputBorder(
     borderRadius: PaRadii.mdAll,
@@ -99,12 +111,16 @@ class PaTextField extends StatelessWidget {
             keyboardType: keyboardType,
             textInputAction: textInputAction,
             inputFormatters: inputFormatters,
+            obscureText: obscureText,
+            onFieldSubmitted: onSubmitted,
+            autofillHints: autofillHints,
             style: pa.text.bodyLarge,
             cursorColor: c.primary,
             decoration: InputDecoration(
               hintText: hint,
               hintStyle: pa.text.bodyLarge.copyWith(color: c.muted),
               suffixText: suffixText,
+              suffixIcon: suffixIcon,
               counterText: '',
               filled: true,
               fillColor: enabled ? c.surface : c.subtle,

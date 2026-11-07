@@ -14,11 +14,11 @@ class PickedPhotoFile {
   final Future<Uint8List> Function() readBytes;
 }
 
-/// Seletor de fotos do dispositivo. Abstração para trocar a implementação em
-/// testes.
+/// Seletor de foto do dispositivo (uma foto por vez). Abstração para trocar a
+/// implementação nos testes.
 abstract class PhotoPicker {
   const PhotoPicker();
 
-  /// Devolve os arquivos escolhidos (lista vazia se a pessoa cancelar).
-  Future<List<PickedPhotoFile>> pick();
+  /// Devolve o arquivo escolhido, ou `null` se a pessoa cancelar.
+  Future<PickedPhotoFile?> pick();
 }

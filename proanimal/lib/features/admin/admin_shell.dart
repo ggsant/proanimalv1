@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
 
 import '../../design_system/design_system.dart';
+import '../animals/state/unsaved_changes_guard.dart';
+import '../auth/state/auth_controller.dart';
 
-/// Casca da gestão: menu, retorno ao site público e aviso de dados temporários.
-///
-/// O acesso é aberto nesta etapa (sem login) e **não** representa autorização
-/// real; deve ser substituído antes de qualquer operação com dados reais.
+/// Casca da gestão: menu, retorno ao site público e "Sair". Só é montada para
+/// administradores logados (o roteador protege `/admin…`).
 class AdminShell extends StatelessWidget {
   const AdminShell({super.key, required this.child});
 
@@ -15,11 +16,17 @@ class AdminShell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final path = GoRouterState.of(context).uri.path;
+    final auth = context.read<AuthController>();
+    final guard = context.read<UnsavedChangesGuard>();
     return PaAdminShell(
-      notice: 'Os registros desta etapa são temporários e somem ao atualizar a página.',
       onBrandPressed: () => context.go('/'),
       footerLabel: 'Ver site público',
       onFooterPressed: () => context.go('/'),
+      signOutLabel: 'Sair',
+      // Com alterações não salvas, pergunta antes de encerrar a sessão.
+      onSignOut: () async {
+        if (await guard.confirmAndApprove()) await auth.signOut();
+      },
       navItems: [
         PaNavItem(
           label: 'Animais',

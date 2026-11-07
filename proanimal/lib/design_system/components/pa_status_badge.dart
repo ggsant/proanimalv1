@@ -15,6 +15,9 @@ enum PaBadgeTone {
 
   /// Marca sólida (ex.: "Interno · nunca aparece no site", "Principal").
   brandStrong,
+
+  /// Destaque em coral com texto escuro (ex.: selo "Novo").
+  accent,
   success,
   warning,
   error,
@@ -50,6 +53,7 @@ class PaStatusBadge extends StatelessWidget {
       ),
       PaBadgeTone.brand => (c.soft, c.onSoft, null),
       PaBadgeTone.brandStrong => (c.primary, c.onPrimary, null),
+      PaBadgeTone.accent => (c.accent, c.onAccent, null),
       PaBadgeTone.success => (
         PaColors.successSoft,
         PaColors.onSuccessSoft,

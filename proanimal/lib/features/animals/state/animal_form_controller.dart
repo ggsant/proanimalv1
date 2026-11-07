@@ -1,52 +1,86 @@
 import 'package:flutter/foundation.dart';
 
+import '../data/animal_repository.dart';
+import '../data/photo_compressor.dart';
 import '../models/animal.dart';
 import '../models/animal_enums.dart';
+import '../models/animal_field.dart';
 import '../models/animal_photo.dart';
 import '../models/photo_rules.dart';
-import 'animals_controller.dart';
 import 'photo_picker.dart';
 
 /// Estado do formulário de cadastro/edição: cópia de trabalho do animal,
-/// alterações pendentes, validação e fotos.
+/// alterações pendentes, validação, foto e gravação.
+///
+/// Rascunho: só o nome é obrigatório. Animal **publicado**: todos os campos
+/// obrigatórios (as observações internas continuam opcionais).
 class AnimalFormController extends ChangeNotifier {
   AnimalFormController({
-    required AnimalsController repository,
+    required AnimalRepository repository,
+    required PhotoCompressor compressor,
     Animal? existing,
   }) : _repository = repository,
+       // ignore: prefer_initializing_formals
+       _compressor = compressor,
        _isNew = existing == null {
-    _initial = existing ?? repository.createBlank();
+    _initial =
+        existing ?? Animal.blank(id: repository.newId(), now: DateTime.now());
     _current = _initial;
   }
 
-  final AnimalsController _repository;
+  final AnimalRepository _repository;
+  final PhotoCompressor _compressor;
   late Animal _initial;
   late Animal _current;
   bool _isNew;
   bool _submitted = false;
-  bool _pickingPhotos = false;
+  bool _saving = false;
+  bool _processingPhoto = false;
   DateTime? _savedAt;
-  List<String> _photoMessages = const [];
-  int _photoSequence = 0;
+  String? _saveError;
+  String? _photoMessage;
 
   Animal get current => _current;
   bool get isNew => _isNew;
-  bool get isPickingPhotos => _pickingPhotos;
+  bool get isSaving => _saving;
+  bool get isProcessingPhoto => _processingPhoto;
   DateTime? get savedAt => _savedAt;
-  List<String> get photoMessages => _photoMessages;
+
+  /// Falha da última gravação (o que foi digitado continua na tela).
+  String? get saveError => _saveError;
+
+  /// Aviso sobre a última foto recusada.
+  String? get photoMessage => _photoMessage;
 
   /// Há alterações que ainda não foram salvas.
   bool get isDirty => _current != _initial;
 
-  /// Mensagem de erro do nome, mostrada depois da primeira tentativa de salvar.
-  String? get nameError => _submitted && _current.name.trim().isEmpty
-      ? 'Informe o nome do animal.'
-      : null;
+  /// Campos que precisam ser preenchidos para salvar agora: só o nome em
+  /// rascunho; todos os obrigatórios em animal publicado.
+  List<AnimalField> get requiredMissing => _current.isPublished
+      ? _current.missingForPublish
+      : [if (_current.name.trim().isEmpty) AnimalField.name];
 
-  bool get hasErrors => nameError != null;
+  /// Mensagem de erro do campo, mostrada depois da primeira tentativa de salvar.
+  String? errorFor(AnimalField field) {
+    if (!_submitted || !requiredMissing.contains(field)) return null;
+    return switch (field) {
+      AnimalField.name => 'Informe o nome do animal.',
+      AnimalField.species ||
+      AnimalField.sex ||
+      AnimalField.size ||
+      AnimalField.ageGroup ||
+      AnimalField.availability => 'Escolha uma opção.',
+      AnimalField.photo => 'Escolha uma foto.',
+      _ => 'Preencha este campo.',
+    };
+  }
+
+  bool get hasErrors => _submitted && requiredMissing.isNotEmpty;
 
   void _update(Animal Function(Animal) change) {
     _current = change(_current);
+    _saveError = null;
     notifyListeners();
   }
 
@@ -65,90 +99,94 @@ class AnimalFormController extends ChangeNotifier {
   void setCare(String value) => _update((a) => a.copyWith(care: value));
   void setPublicLocation(String value) =>
       _update((a) => a.copyWith(publicLocation: value));
+  void setAvailability(AnimalAvailability? value) =>
+      _update((a) => a.copyWith(availability: value));
   void setInternalNotes(String value) =>
       _update((a) => a.copyWith(internalNotes: value));
 
-  /// Abre o seletor, recusa o que não cumpre as regras e adiciona o restante.
-  Future<void> addPhotosFrom(PhotoPicker picker) async {
-    _pickingPhotos = true;
+  /// Escolhe uma foto. Substitui a atual. Recusa formato ou tamanho fora do
+  /// permitido e reduz a imagem antes de guardar.
+  Future<void> pickPhoto(PhotoPicker picker) async {
+    final PickedPhotoFile? file;
+    try {
+      file = await picker.pick();
+    } on Exception {
+      _photoMessage =
+          'Não foi possível abrir o seletor de fotos. Tente de novo.';
+      notifyListeners();
+      return;
+    }
+    if (file == null) return;
+
+    final problem = PhotoRules.check(
+      fileName: file.name,
+      sizeInBytes: file.sizeInBytes,
+    );
+    if (problem != null) {
+      _photoMessage = problem;
+      notifyListeners();
+      return;
+    }
+
+    _processingPhoto = true;
+    _photoMessage = null;
     notifyListeners();
     try {
-      final files = await picker.pick();
-      final messages = <String>[];
-      final added = <AnimalPhoto>[];
-      for (final file in files) {
-        final problem = PhotoRules.check(
-          fileName: file.name,
-          sizeInBytes: file.sizeInBytes,
-          currentCount: _current.photos.length + added.length,
-        );
-        if (problem != null) {
-          messages.add(problem);
-          continue;
-        }
-        added.add(
-          AnimalPhoto(
-            id: '${_current.id}-foto-${_photoSequence++}',
-            fileName: file.name,
-            bytes: await file.readBytes(),
-          ),
-        );
-      }
-      _photoMessages = messages;
-      if (added.isNotEmpty) {
-        _update(
-          (a) => a.copyWith(
-            photos: [...a.photos, ...added],
-            mainPhotoId: a.mainPhotoId ?? added.first.id,
-          ),
-        );
-      }
+      final reduced = await _compressor.compress(await file.readBytes());
+      _current = _current.copyWith(
+        photo: AnimalPhoto(fileName: _jpegName(file.name), bytes: reduced),
+      );
+      _saveError = null;
+    } on PhotoCompressionException catch (e) {
+      _photoMessage = '"${file.name}": ${e.message}';
     } on Exception {
-      _photoMessages = const [
-        'Não foi possível abrir o seletor de fotos. Tente novamente.',
-      ];
+      _photoMessage = '"${file.name}": não foi possível processar a foto.';
     } finally {
-      _pickingPhotos = false;
+      _processingPhoto = false;
       notifyListeners();
     }
   }
 
-  void setMainPhoto(String id) => _update((a) => a.copyWith(mainPhotoId: id));
-
-  /// Remove a foto. Se era a principal, a próxima foto (ou a anterior, se era
-  /// a última) passa a ser a principal.
-  void removePhoto(String id) {
-    final photos = _current.photos;
-    final index = photos.indexWhere((p) => p.id == id);
-    if (index < 0) return;
-    final remaining = [...photos]..removeAt(index);
-    var mainId = _current.mainPhotoId;
-    if (mainId == id) {
-      mainId = remaining.isEmpty
-          ? null
-          : remaining[index < remaining.length ? index : remaining.length - 1]
-                .id;
-    }
-    _photoMessages = const [];
-    _update((a) => a.copyWith(photos: remaining, mainPhotoId: mainId));
+  void removePhoto() {
+    _photoMessage = null;
+    _update((a) => a.copyWith(photo: null));
   }
 
-  /// Salva o rascunho. Devolve o animal salvo, ou `null` se o nome faltar
-  /// (nada é gravado e o que foi digitado permanece).
-  Animal? save() {
+  /// Salva. Devolve o animal salvo, ou `null` se faltar campo obrigatório ou a
+  /// gravação falhar (nada digitado se perde). Ignora toques repetidos.
+  Future<Animal?> save() async {
+    if (_saving) return null;
     _submitted = true;
-    if (_current.name.trim().isEmpty) {
+    _saveError = null;
+    if (requiredMissing.isNotEmpty) {
       notifyListeners();
       return null;
     }
-    final saved = _repository.save(
-      _current.copyWith(name: _current.name.trim()),
-    );
-    _initial = saved;
-    _current = saved;
-    _isNew = false;
-    _savedAt = saved.updatedAt;
+    _saving = true;
     notifyListeners();
-    return saved;
+    try {
+      final saved = await _repository.save(
+        _current.copyWith(name: _current.name.trim()),
+      );
+      _initial = saved;
+      _current = saved;
+      _isNew = false;
+      _savedAt = saved.updatedAt;
+      return saved;
+    } on Object {
+      _saveError =
+          'Não foi possível salvar. Suas informações continuam nesta '
+          'tela. Verifique a conexão e tente de novo.';
+      return null;
+    } finally {
+      _saving = false;
+      notifyListeners();
+    }
+  }
+
+  static String _jpegName(String name) {
+    final dot = name.lastIndexOf('.');
+    final base = dot <= 0 ? name : name.substring(0, dot);
+    return '$base.jpg';
   }
 }

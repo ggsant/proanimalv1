@@ -1,51 +1,97 @@
-import 'dart:collection';
+import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+import '../../../shared/load_state.dart';
+import '../data/animal_repository.dart';
 import '../models/animal.dart';
+import '../models/animal_field.dart';
 
-/// Lista de animais da sessão, somente em memória.
-///
-/// Nada é gravado em armazenamento do navegador nem enviado a serviço
-/// nenhum: ao atualizar a página, tudo se perde.
+/// Lista de animais da gestão, lida do Firestore em tempo real, e as ações de
+/// publicar e retirar a publicação.
 class AnimalsController extends ChangeNotifier {
-  AnimalsController({DateTime Function()? clock})
-    : _clock = clock ?? DateTime.now;
+  AnimalsController(this._repository);
 
-  final DateTime Function() _clock;
-  final List<Animal> _animals = [];
-  int _sequence = 0;
+  final AnimalRepository _repository;
+  StreamSubscription<List<Animal>>? _subscription;
 
-  /// Animais ordenados do mais recentemente alterado para o mais antigo.
-  UnmodifiableListView<Animal> get animals {
-    final sorted = [..._animals]
-      ..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
-    return UnmodifiableListView(sorted);
-  }
+  LoadState<List<Animal>> _state = const LoadState.loading();
+  String? _actionError;
+  final Set<String> _working = {};
 
-  Animal? byId(String id) {
-    for (final animal in _animals) {
-      if (animal.id == id) return animal;
-    }
-    return null;
-  }
+  LoadState<List<Animal>> get state => _state;
 
-  /// Registro em branco com um identificador novo.
-  Animal createBlank() => Animal.blank(id: _newId(), now: _clock());
+  /// Mensagem da última ação que falhou (publicar ou retirar).
+  String? get actionError => _actionError;
 
-  /// Grava o animal: atualiza o existente (mesmo id) ou adiciona um novo.
-  /// Nunca duplica.
-  Animal save(Animal animal) {
-    final stored = animal.copyWith(updatedAt: _clock());
-    final index = _animals.indexWhere((a) => a.id == stored.id);
-    if (index >= 0) {
-      _animals[index] = stored;
-    } else {
-      _animals.add(stored);
-    }
+  /// Animais com publicar/retirar em andamento (evita clique duplo).
+  bool isWorking(String id) => _working.contains(id);
+
+  /// Começa a ouvir o Firestore. Chamar de novo reinicia a leitura (usado em
+  /// "Tentar novamente").
+  void start() {
+    unawaited(_subscription?.cancel());
+    _state = const LoadState.loading();
     notifyListeners();
-    return stored;
+    _subscription = _repository.watchAll().listen(
+      (animals) {
+        _state = LoadState.data(animals);
+        notifyListeners();
+      },
+      onError: (Object error) {
+        _state = LoadState.error(error);
+        notifyListeners();
+      },
+    );
   }
 
-  String _newId() => 'animal-${_clock().microsecondsSinceEpoch}-${_sequence++}';
+  /// Publica o animal. Devolve os campos obrigatórios que faltam; se a lista
+  /// vier vazia, a publicação foi feita (ou falhou: veja [actionError]).
+  Future<List<AnimalField>> publish(Animal animal) async {
+    final missing = animal.missingForPublish;
+    if (missing.isNotEmpty) return missing;
+    await _run(
+      animal.id,
+      () => _repository.publish(animal.id),
+      'Não foi possível publicar ${animal.name}. Tente de novo.',
+    );
+    return const [];
+  }
+
+  /// Retira a publicação (volta para rascunho).
+  Future<void> unpublish(Animal animal) => _run(
+    animal.id,
+    () => _repository.unpublish(animal.id),
+    'Não foi possível retirar a publicação de ${animal.name}. Tente de novo.',
+  );
+
+  void clearActionError() {
+    if (_actionError == null) return;
+    _actionError = null;
+    notifyListeners();
+  }
+
+  Future<void> _run(
+    String id,
+    Future<void> Function() action,
+    String error,
+  ) async {
+    if (!_working.add(id)) return;
+    _actionError = null;
+    notifyListeners();
+    try {
+      await action();
+    } on Object {
+      _actionError = error;
+    } finally {
+      _working.remove(id);
+      notifyListeners();
+    }
+  }
+
+  @override
+  void dispose() {
+    unawaited(_subscription?.cancel());
+    super.dispose();
+  }
 }

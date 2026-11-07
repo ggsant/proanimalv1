@@ -696,3 +696,99 @@ class CatalogLayoutSection extends StatelessWidget {
     );
   }
 }
+
+// ---------------------------------------------------------------- foto, senha, carregamento e grade
+
+class CatalogPhotoPasswordGridSection extends StatefulWidget {
+  const CatalogPhotoPasswordGridSection({super.key});
+
+  @override
+  State<CatalogPhotoPasswordGridSection> createState() =>
+      _CatalogPhotoPasswordGridSectionState();
+}
+
+class _CatalogPhotoPasswordGridSectionState
+    extends State<CatalogPhotoPasswordGridSection> {
+  ImageProvider? _photo;
+  String? _message;
+  var _processing = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.pa.colors;
+    return _CatalogSection(
+      title: 'Foto única, senha, carregamento e grade',
+      note:
+          'PaPhotoField, PaPasswordField, PaSkeleton e PaCardGrid. O botão de '
+          'foto só simula a escolha.',
+      children: [
+        PaPhotoField(
+          label: 'Foto do animal',
+          isRequired: true,
+          helper: 'JPG, PNG ou WebP, até 5 MB.',
+          image: _photo,
+          imageLabel: 'Foto de exemplo',
+          message: _message,
+          isProcessing: _processing,
+          onPick: () async {
+            setState(() {
+              _processing = true;
+              _message = null;
+            });
+            await Future<void>.delayed(const Duration(milliseconds: 600));
+            if (!mounted) return;
+            setState(() {
+              _processing = false;
+              _photo = MemoryImage(base64Decode(_swatches[0]));
+            });
+          },
+          onRemove: () => setState(() => _photo = null),
+        ),
+        const SizedBox(height: PaSpace.lg),
+        Wrap(
+          spacing: PaSpace.sm,
+          children: [
+            PaButton(
+              label: 'Mostrar aviso de recusa',
+              variant: PaButtonVariant.tertiary,
+              onPressed: () => setState(
+                () => _message =
+                    '"ficha.pdf": formato não aceito. Use JPG, PNG ou WebP.',
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: PaSpace.lg),
+        ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 420),
+          child: const PaPasswordField(label: 'Senha'),
+        ),
+        const SizedBox(height: PaSpace.xl),
+        const Wrap(
+          spacing: PaSpace.md,
+          runSpacing: PaSpace.md,
+          children: [
+            PaStatusBadge(label: 'Novo', tone: PaBadgeTone.accent),
+            SizedBox(width: 200, child: PaSkeleton(aspectRatio: 4 / 5)),
+            SizedBox(width: 200, child: PaSkeleton(height: 18)),
+          ],
+        ),
+        const SizedBox(height: PaSpace.xl),
+        PaCardGrid(
+          children: [
+            for (var i = 1; i <= 5; i++)
+              Container(
+                height: 90,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: c.soft,
+                  borderRadius: PaRadii.mdAll,
+                ),
+                child: Text('Item $i', style: context.pa.text.label),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+}

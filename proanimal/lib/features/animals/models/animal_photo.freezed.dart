@@ -15,7 +15,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$AnimalPhoto {
 
- String get id; String get fileName; Uint8List get bytes;
+ String get fileName; Uint8List get bytes;
 /// Create a copy of AnimalPhoto
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -27,20 +27,20 @@ $AnimalPhotoCopyWith<AnimalPhoto> get copyWith => _$AnimalPhotoCopyWithImpl<Anim
 @override
 bool operator ==(Object other) {
   final _this = this as AnimalPhoto;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is AnimalPhoto&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.fileName, _this.fileName) || other.fileName == _this.fileName)&&const DeepCollectionEquality().equals(other.bytes, _this.bytes));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is AnimalPhoto&&(identical(other.fileName, _this.fileName) || other.fileName == _this.fileName)&&const DeepCollectionEquality().equals(other.bytes, _this.bytes));
 }
 
 
 @override
 int get hashCode {
   final _this = this as AnimalPhoto;
-  return Object.hash(runtimeType,_this.id,_this.fileName,const DeepCollectionEquality().hash(_this.bytes));
+  return Object.hash(runtimeType,_this.fileName,const DeepCollectionEquality().hash(_this.bytes));
 }
 
 @override
 String toString() {
   final _this = this as AnimalPhoto;
-  return 'AnimalPhoto(id: ${_this.id}, fileName: ${_this.fileName}, bytes: ${_this.bytes})';
+  return 'AnimalPhoto(fileName: ${_this.fileName}, bytes: ${_this.bytes})';
 }
 
 
@@ -51,7 +51,7 @@ abstract mixin class $AnimalPhotoCopyWith<$Res>  {
   factory $AnimalPhotoCopyWith(AnimalPhoto value, $Res Function(AnimalPhoto) _then) = _$AnimalPhotoCopyWithImpl;
 @useResult
 $Res call({
- String id, String fileName, Uint8List bytes
+ String fileName, Uint8List bytes
 });
 
 
@@ -68,10 +68,9 @@ class _$AnimalPhotoCopyWithImpl<$Res>
 
 /// Create a copy of AnimalPhoto
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? fileName = null,Object? bytes = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? fileName = null,Object? bytes = null,}) {
   return _then(AnimalPhoto(
-id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
-as String,fileName: null == fileName ? _self.fileName : fileName // ignore: cast_nullable_to_non_nullable
+fileName: null == fileName ? _self.fileName : fileName // ignore: cast_nullable_to_non_nullable
 as String,bytes: null == bytes ? _self.bytes : bytes // ignore: cast_nullable_to_non_nullable
 as Uint8List,
   ));
@@ -158,10 +157,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String fileName,  Uint8List bytes)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String fileName,  Uint8List bytes)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _AnimalPhoto() when $default != null:
-return $default(_that.id,_that.fileName,_that.bytes);case _:
+return $default(_that.fileName,_that.bytes);case _:
   return orElse();
 
 }
@@ -179,10 +178,10 @@ return $default(_that.id,_that.fileName,_that.bytes);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String fileName,  Uint8List bytes)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String fileName,  Uint8List bytes)  $default,) {final _that = this;
 switch (_that) {
 case _AnimalPhoto():
-return $default(_that.id,_that.fileName,_that.bytes);case _:
+return $default(_that.fileName,_that.bytes);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -199,10 +198,10 @@ return $default(_that.id,_that.fileName,_that.bytes);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String fileName,  Uint8List bytes)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String fileName,  Uint8List bytes)?  $default,) {final _that = this;
 switch (_that) {
 case _AnimalPhoto() when $default != null:
-return $default(_that.id,_that.fileName,_that.bytes);case _:
+return $default(_that.fileName,_that.bytes);case _:
   return null;
 
 }
@@ -214,10 +213,9 @@ return $default(_that.id,_that.fileName,_that.bytes);case _:
 
 
 class _AnimalPhoto implements AnimalPhoto {
-  const _AnimalPhoto({required this.id, required this.fileName, required this.bytes});
+  const _AnimalPhoto({required this.fileName, required this.bytes});
   
 
-@override final  String id;
 @override final  String fileName;
 @override final  Uint8List bytes;
 
@@ -231,18 +229,18 @@ _$AnimalPhotoCopyWith<_AnimalPhoto> get copyWith => __$AnimalPhotoCopyWithImpl<_
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _AnimalPhoto&&(identical(other.id, id) || other.id == id)&&(identical(other.fileName, fileName) || other.fileName == fileName)&&const DeepCollectionEquality().equals(other.bytes, bytes));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _AnimalPhoto&&(identical(other.fileName, fileName) || other.fileName == fileName)&&const DeepCollectionEquality().equals(other.bytes, bytes));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,id,fileName,const DeepCollectionEquality().hash(bytes));
+    return Object.hash(runtimeType,fileName,const DeepCollectionEquality().hash(bytes));
 }
 
 @override
 String toString() {
-    return 'AnimalPhoto(id: $id, fileName: $fileName, bytes: $bytes)';
+    return 'AnimalPhoto(fileName: $fileName, bytes: $bytes)';
 }
 
 
@@ -253,7 +251,7 @@ abstract mixin class _$AnimalPhotoCopyWith<$Res> implements $AnimalPhotoCopyWith
   factory _$AnimalPhotoCopyWith(_AnimalPhoto value, $Res Function(_AnimalPhoto) _then) = __$AnimalPhotoCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String fileName, Uint8List bytes
+ String fileName, Uint8List bytes
 });
 
 
@@ -270,10 +268,9 @@ class __$AnimalPhotoCopyWithImpl<$Res>
 
 /// Create a copy of AnimalPhoto
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? fileName = null,Object? bytes = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? fileName = null,Object? bytes = null,}) {
   return _then(_AnimalPhoto(
-id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
-as String,fileName: null == fileName ? _self.fileName : fileName // ignore: cast_nullable_to_non_nullable
+fileName: null == fileName ? _self.fileName : fileName // ignore: cast_nullable_to_non_nullable
 as String,bytes: null == bytes ? _self.bytes : bytes // ignore: cast_nullable_to_non_nullable
 as Uint8List,
   ));

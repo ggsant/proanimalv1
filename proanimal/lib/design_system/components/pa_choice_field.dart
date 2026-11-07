@@ -64,9 +64,13 @@ class PaChoiceChip extends StatelessWidget {
               Icon(Icons.check, size: PaSizes.iconSm, color: fg),
               const SizedBox(width: PaSpace.xs + 2),
             ],
-            Text(
-              label,
-              style: pa.text.labelSmall.copyWith(color: fg, fontSize: 14.5),
+            // Flexible: um rótulo longo quebra em duas linhas em vez de estourar.
+            Flexible(
+              child: Text(
+                label,
+                textAlign: TextAlign.center,
+                style: pa.text.labelSmall.copyWith(color: fg, fontSize: 14.5),
+              ),
             ),
           ],
         ),

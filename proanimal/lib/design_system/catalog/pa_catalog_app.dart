@@ -70,6 +70,7 @@ class PaCatalogPage extends StatelessWidget {
               const CatalogBadgesAndFeedbackSection(),
               const CatalogSectionsAndEmptySection(),
               const CatalogImageGallerySection(),
+              const CatalogPhotoPasswordGridSection(),
               const CatalogDialogSection(),
               const CatalogLayoutSection(),
             ],

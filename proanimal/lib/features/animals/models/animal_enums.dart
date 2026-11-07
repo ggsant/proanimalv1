@@ -35,3 +35,23 @@ enum AnimalAgeGroup {
   const AnimalAgeGroup(this.label);
   final String label;
 }
+
+/// Disponibilidade exibida no anúncio (opções do protótipo). Obrigatória para
+/// publicar.
+enum AnimalAvailability {
+  available('Disponível'),
+  underEvaluation('Em avaliação de pedidos'),
+  reserved('Reservado');
+
+  const AnimalAvailability(this.label);
+  final String label;
+}
+
+/// Situação do animal: rascunho (só a gestão vê) ou publicado (aparece na home).
+enum AnimalStatus {
+  draft('Rascunho'),
+  published('Publicado');
+
+  const AnimalStatus(this.label);
+  final String label;
+}

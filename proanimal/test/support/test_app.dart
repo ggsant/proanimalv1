@@ -6,35 +6,76 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:proanimal/app/app.dart';
 import 'package:proanimal/design_system/design_system.dart';
-import 'package:proanimal/features/animals/state/animals_controller.dart';
+import 'package:proanimal/features/animals/models/animal.dart';
+import 'package:proanimal/features/animals/models/animal_enums.dart';
+import 'package:proanimal/features/animals/models/animal_photo.dart';
 import 'package:proanimal/features/animals/state/photo_picker.dart';
+import 'package:proanimal/features/auth/models/auth_user.dart';
+import 'package:proanimal/features/auth/state/auth_controller.dart';
+
+import 'fakes.dart';
+
+export 'fakes.dart';
 
 /// Tamanhos de tela usados na validação (largura × altura, em px lógicos).
 const phone = Size(360, 780);
 const tablet = Size(768, 1024);
 const desktop = Size(1280, 800);
 
-/// Seletor de fotos falso: devolve os arquivos informados.
-class FakePhotoPicker extends PhotoPicker {
-  FakePhotoPicker([this.files = const []]);
-
-  List<PickedPhotoFile> files;
-  int calls = 0;
-
-  @override
-  Future<List<PickedPhotoFile>> pick() async {
-    calls++;
-    return files;
-  }
-}
+/// Administradora já cadastrada nos fakes.
+const adminUser = AuthUser(uid: 'uid-ana', email: 'ana@exemplo.test');
 
 // PNG válido de 1 pixel.
-final Uint8List _png = base64Decode(
+final Uint8List kTransparentImage = base64Decode(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGN4nFUIAAPyAb/J/d7nAAAAAElFTkSuQmCC',
 );
 
-PickedPhotoFile fakeFile(String name, {int size = 1000}) =>
-    PickedPhotoFile(name: name, sizeInBytes: size, readBytes: () async => _png);
+/// Seletor de foto falso: devolve o arquivo configurado (ou `null` = cancelou).
+class FakePhotoPicker extends PhotoPicker {
+  FakePhotoPicker([this.file]);
+
+  PickedPhotoFile? file;
+  int calls = 0;
+
+  @override
+  Future<PickedPhotoFile?> pick() async {
+    calls++;
+    return file;
+  }
+}
+
+PickedPhotoFile fakeFile(String name, {int size = 1000}) => PickedPhotoFile(
+  name: name,
+  sizeInBytes: size,
+  readBytes: () async => kTransparentImage,
+);
+
+/// Animal completo (publicável), para montar cenários.
+Animal completeAnimal(
+  String id, {
+  String name = 'Thor',
+  AnimalStatus status = AnimalStatus.draft,
+  DateTime? publishedAt,
+  DateTime? updatedAt,
+}) => Animal(
+  id: id,
+  name: name,
+  updatedAt: updatedAt ?? DateTime(2026, 11, 7, 10),
+  species: AnimalSpecies.dog,
+  sex: AnimalSex.male,
+  size: AnimalSize.large,
+  ageGroup: AnimalAgeGroup.adult,
+  ageYears: 4,
+  breed: 'SRD',
+  description: 'Encontrado na rodoviária, magro e assustado.',
+  care: 'Passeios diários e quintal protegido.',
+  publicLocation: 'São Carlos',
+  availability: AnimalAvailability.available,
+  status: status,
+  publishedAt: publishedAt,
+  photo: AnimalPhoto(fileName: 'thor.jpg', bytes: kTransparentImage),
+  internalNotes: 'contato do resgatante',
+);
 
 void useScreen(WidgetTester tester, Size size) {
   tester.view.physicalSize = size;
@@ -42,24 +83,68 @@ void useScreen(WidgetTester tester, Size size) {
   addTearDown(tester.view.reset);
 }
 
-Future<void> pumpApp(
+/// Tudo que um teste de tela pode querer mexer.
+class TestEnv {
+  TestEnv({
+    required this.animals,
+    required this.authRepository,
+    required this.auth,
+    required this.picker,
+    required this.compressor,
+  });
+
+  final InMemoryAnimalRepository animals;
+  final FakeAuthRepository authRepository;
+  final AuthController auth;
+  final FakePhotoPicker picker;
+  final FakePhotoCompressor compressor;
+}
+
+/// Monta o app com fakes. Por padrão a pessoa já está logada como
+/// administradora; passe `signedIn: false` para um visitante.
+Future<TestEnv> pumpApp(
   WidgetTester tester, {
   Size size = desktop,
   String location = '/',
-  AnimalsController? animals,
-  PhotoPicker? picker,
+  bool signedIn = true,
+  InMemoryAnimalRepository? animals,
+  FakePhotoPicker? picker,
+  FakePhotoCompressor? compressor,
+  bool settle = true,
 }) async {
   useScreen(tester, size);
   // Garante um app novo (estado limpo) mesmo se o teste montar mais de um.
   await tester.pumpWidget(const SizedBox());
+
+  final repo = animals ?? InMemoryAnimalRepository();
+  final authRepo = FakeAuthRepository(signedIn: signedIn ? adminUser : null);
+  final auth = AuthController(authRepo);
+  await auth.initialize();
+  addTearDown(auth.dispose);
+  final pk = picker ?? FakePhotoPicker();
+  final cp = compressor ?? FakePhotoCompressor();
+
   await tester.pumpWidget(
     ProAnimalApp(
-      animals: animals ?? AnimalsController(),
-      photoPicker: picker ?? FakePhotoPicker(),
+      authController: auth,
+      animalRepository: repo,
+      photoCompressor: cp,
+      photoPicker: pk,
       initialLocation: location,
     ),
   );
-  await tester.pumpAndSettle();
+  if (settle) {
+    await tester.pumpAndSettle();
+  } else {
+    await tester.pump();
+  }
+  return TestEnv(
+    animals: repo,
+    authRepository: authRepo,
+    auth: auth,
+    picker: pk,
+    compressor: cp,
+  );
 }
 
 /// Encontra o campo de texto com o rótulo informado.
@@ -68,16 +153,6 @@ Finder textFieldLabeled(String label) => find.descendant(
   matching: find.byType(TextFormField),
 );
 
-/// Abre o formulário de cadastro, preenche o nome e salva.
-Future<void> createAnimal(WidgetTester tester, String name) async {
-  await tester.tap(find.text('Cadastrar animal').first);
-  await tester.pumpAndSettle();
-  await tester.enterText(textFieldLabeled('Nome do animal'), name);
-  await tester.pump();
-  await tester.tap(find.text('Salvar rascunho').last);
-  await tester.pumpAndSettle();
-}
-
 /// Caminho atual do roteador.
 String currentPath(WidgetTester tester) =>
     GoRouter.of(tester.element(find.byType(Scaffold).first))
@@ -85,3 +160,21 @@ String currentPath(WidgetTester tester) =>
         .value
         .uri
         .path;
+
+/// Endereço completo atual (com parâmetros).
+String currentUri(WidgetTester tester) =>
+    GoRouter.of(tester.element(find.byType(Scaffold).first))
+        .routeInformationProvider
+        .value
+        .uri
+        .toString();
+
+/// Abre o cadastro, preenche o nome e salva como rascunho.
+Future<void> createDraft(WidgetTester tester, String name) async {
+  await tester.tap(find.text('Cadastrar animal').first);
+  await tester.pumpAndSettle();
+  await tester.enterText(textFieldLabeled('Nome do animal'), name);
+  await tester.pump();
+  await tester.tap(find.text('Salvar rascunho').last);
+  await tester.pumpAndSettle();
+}

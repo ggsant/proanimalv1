@@ -4,27 +4,35 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../design_system/design_system.dart';
-import '../features/animals/state/animals_controller.dart';
+import '../features/animals/data/animal_repository.dart';
+import '../features/animals/data/photo_compressor.dart';
 import '../features/animals/state/file_picker_photo_picker.dart';
 import '../features/animals/state/photo_picker.dart';
 import '../features/animals/state/unsaved_changes_guard.dart';
+import '../features/auth/state/auth_controller.dart';
 import 'pro_animal_brand.dart';
 import 'router.dart';
 
-/// Raiz do app. Não toca em Firebase: a inicialização fica no `main.dart`.
+/// Raiz do app. Não importa pacotes do Firebase: quem monta o app (o
+/// `main.dart`) entrega o login e os repositórios.
 ///
-/// Os parâmetros opcionais existem para testes e para trocar a marca.
+/// [authController] precisa estar inicializado (`initialize`) antes do
+/// `runApp`, para as rotas já nascerem com o estado de login certo.
 class ProAnimalApp extends StatefulWidget {
   const ProAnimalApp({
     super.key,
+    required this.authController,
+    required this.animalRepository,
+    required this.photoCompressor,
     this.brand = proAnimalBrand,
-    this.animals,
     this.photoPicker,
     this.initialLocation = '/',
   });
 
+  final AuthController authController;
+  final AnimalRepository animalRepository;
+  final PhotoCompressor photoCompressor;
   final BrandConfig brand;
-  final AnimalsController? animals;
   final PhotoPicker? photoPicker;
   final String initialLocation;
 
@@ -33,8 +41,6 @@ class ProAnimalApp extends StatefulWidget {
 }
 
 class _ProAnimalAppState extends State<ProAnimalApp> {
-  late final AnimalsController _animals;
-  late final bool _ownsAnimals;
   late final UnsavedChangesGuard _guard;
   late final GoRouter _router;
   late final PhotoPicker _picker;
@@ -42,11 +48,10 @@ class _ProAnimalAppState extends State<ProAnimalApp> {
   @override
   void initState() {
     super.initState();
-    _ownsAnimals = widget.animals == null;
-    _animals = widget.animals ?? AnimalsController();
     _guard = UnsavedChangesGuard();
     _picker = widget.photoPicker ?? const FilePickerPhotoPicker();
     _router = createRouter(
+      auth: widget.authController,
       guard: _guard,
       initialLocation: widget.initialLocation,
     );
@@ -55,7 +60,6 @@ class _ProAnimalAppState extends State<ProAnimalApp> {
   @override
   void dispose() {
     _router.dispose();
-    if (_ownsAnimals) _animals.dispose();
     super.dispose();
   }
 
@@ -63,7 +67,11 @@ class _ProAnimalAppState extends State<ProAnimalApp> {
   Widget build(BuildContext context) {
     return MultiProvider(
       providers: [
-        ChangeNotifierProvider<AnimalsController>.value(value: _animals),
+        ChangeNotifierProvider<AuthController>.value(
+          value: widget.authController,
+        ),
+        Provider<AnimalRepository>.value(value: widget.animalRepository),
+        Provider<PhotoCompressor>.value(value: widget.photoCompressor),
         Provider<UnsavedChangesGuard>.value(value: _guard),
         Provider<PhotoPicker>.value(value: _picker),
       ],
