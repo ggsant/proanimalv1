@@ -34,6 +34,12 @@ class AdminShell extends StatelessWidget {
           selected: path.startsWith('/admin/animais'),
           onPressed: () => context.go('/admin/animais'),
         ),
+        PaNavItem(
+          label: 'Pedidos de adoção',
+          icon: Icons.mail_outline,
+          selected: path.startsWith('/admin/pedidos'),
+          onPressed: () => context.go('/admin/pedidos'),
+        ),
       ],
       child: child,
     );

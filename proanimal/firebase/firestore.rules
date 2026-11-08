@@ -4,6 +4,8 @@ rules_version = '2';
 //  - animals/{id}: dados públicos do animal. Visitantes leem SÓ os publicados.
 //  - animals/{id}/private/notes: observações internas. SÓ administradores.
 //  - admins/{uid}: lista de administradores (criada à mão no console).
+//  - adoptionRequests/{animalId}_{email} e applicants/{email}: pedidos de
+//    adoção sem login e contador por e-mail (ADR 0009).
 // Tudo o que não está listado aqui é negado.
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -115,6 +117,81 @@ service cloud.firestore {
           && optStr(request.resource.data.get('internalNotes', null), 5000)
           && request.resource.data.get('updatedAt', null) == request.time;
       }
+    }
+
+    // ---- Pedidos de adoção (ADR 0009) -------------------------------------
+    // O visitante grava, em lote, o pedido e o contador do e-mail. O pedido
+    // só é aceito se o contador "depois" for o anterior + 1 (máx. 3) e o
+    // documento ainda não existir (um pedido por animal e por e-mail).
+    function applicantPath(email) {
+      return /databases/$(database)/documents/applicants/$(email);
+    }
+
+    function validRequest(requestId, d) {
+      return d.keys().hasOnly([
+          'animalId', 'name', 'phone', 'email', 'message', 'status', 'createdAt'
+        ])
+        && d.keys().hasAll([
+          'animalId', 'name', 'phone', 'email', 'message', 'status', 'createdAt'
+        ])
+        && d.animalId is string && d.animalId.size() > 0 && d.animalId.size() <= 100
+        && d.email is string && d.email.size() <= 254
+        && d.email == d.email.lower()
+        && d.email.matches('^[^\\s@/]+@[^\\s@/]+\\.[^\\s@/]+$')
+        && requestId == d.animalId + '_' + d.email
+        && d.phone is string && d.phone.matches('^[0-9]{10,11}$')
+        && d.name is string && d.name.size() >= 2 && d.name.size() <= 120
+        && d.message is string && d.message.size() >= 1 && d.message.size() <= 1000
+        && d.status == 'new'
+        && d.createdAt == request.time;
+    }
+
+    function animalAcceptsRequests(animalId) {
+      let a = get(/databases/$(database)/documents/animals/$(animalId)).data;
+      return a.status == 'published' && a.get('availability', null) == 'available';
+    }
+
+    function counterBefore(email) {
+      return exists(applicantPath(email)) ? get(applicantPath(email)).data.count : 0;
+    }
+
+    match /adoptionRequests/{requestId} {
+      allow read: if isAdmin();
+
+      allow create: if validRequest(requestId, request.resource.data)
+        && animalAcceptsRequests(request.resource.data.animalId)
+        && counterBefore(request.resource.data.email) < 3
+        && getAfter(applicantPath(request.resource.data.email)).data.count
+            == counterBefore(request.resource.data.email) + 1
+        && getAfter(applicantPath(request.resource.data.email)).data.lastRequestId
+            == requestId;
+
+      // O administrador só muda o andamento.
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+        && request.resource.data.status in ['new', 'contacted', 'closed'];
+
+      allow delete: if isAdmin();
+    }
+
+    match /applicants/{email} {
+      function lastRequestPath() {
+        return /databases/$(database)/documents/adoptionRequests/$(request.resource.data.lastRequestId);
+      }
+      function tiedToNewRequest() {
+        return request.resource.data.keys().hasOnly(['count', 'lastRequestId'])
+          && request.resource.data.lastRequestId is string
+          && !exists(lastRequestPath())
+          && existsAfter(lastRequestPath())
+          && getAfter(lastRequestPath()).data.email == email;
+      }
+
+      // O contador só nasce e só cresce de 1 em 1 (até 3), na mesma gravação
+      // que cria o pedido. Ninguém lê nem apaga pelo app.
+      allow create: if tiedToNewRequest() && request.resource.data.count == 1;
+      allow update: if tiedToNewRequest()
+        && request.resource.data.count == resource.data.count + 1
+        && request.resource.data.count <= 3;
     }
   }
 }

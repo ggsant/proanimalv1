@@ -353,11 +353,20 @@ class AnimalCard extends StatelessWidget {
 }
 
 /// Cartão de animal da home pública: foto 4:5, nome, resumo e disponibilidade;
-/// selo "Novo" por 30 dias. Não é clicável (não há página de detalhe ainda).
+/// selo "Novo" por 30 dias. Com [onPressed], o card inteiro é um único
+/// controle (mouse, toque e teclado) que abre a página do animal.
 class AnimalCatalogCard extends StatelessWidget {
-  const AnimalCatalogCard({super.key, required this.animal, this.now});
+  const AnimalCatalogCard({
+    super.key,
+    required this.animal,
+    this.now,
+    this.onPressed,
+  });
 
   final Animal animal;
+
+  /// Abre o animal. Sem ele, o card é só informativo.
+  final VoidCallback? onPressed;
 
   /// Horário usado para decidir o selo "Novo" (padrão: agora).
   final DateTime? now;
@@ -373,80 +382,87 @@ class AnimalCatalogCard extends StatelessWidget {
       AnimalAvailability.reserved => PaBadgeTone.brand,
       null => PaBadgeTone.neutral,
     };
-    return Semantics(
-      container: true,
-      label:
-          '${animal.name}. ${animal.cardSummary}. ${availability?.label ?? ''}'
-          '${isNew ? '. Novo' : ''}',
-      child: ExcludeSemantics(
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: pa.colors.surface,
-            borderRadius: PaRadii.lgAll,
-            border: Border.all(color: pa.colors.line),
-          ),
-          child: ClipRRect(
-            borderRadius: PaRadii.lgAll,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                AspectRatio(
-                  aspectRatio: 4 / 5,
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      if (animal.photo == null)
-                        const ColoredBox(color: PaColors.placeholder)
-                      else
-                        Image.memory(
-                          animal.photo!.bytes,
-                          fit: BoxFit.cover,
-                          errorBuilder: (context, error, stack) =>
-                              const ColoredBox(color: PaColors.placeholder),
-                        ),
-                      if (isNew)
-                        const Positioned(
-                          left: PaSpace.md - 2,
-                          top: PaSpace.md - 2,
-                          child: PaStatusBadge(
-                            label: 'Novo',
-                            tone: PaBadgeTone.accent,
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.all(PaSpace.md),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        animal.name,
-                        style: pa.text.title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+    final label =
+        '${animal.name}. ${animal.cardSummary}. ${availability?.label ?? ''}'
+        '${isNew ? '. Novo' : ''}';
+    final card = ExcludeSemantics(
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: pa.colors.surface,
+          borderRadius: PaRadii.lgAll,
+          border: Border.all(color: pa.colors.line),
+        ),
+        child: ClipRRect(
+          borderRadius: PaRadii.lgAll,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              AspectRatio(
+                aspectRatio: 4 / 5,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    if (animal.photo == null)
+                      const ColoredBox(color: PaColors.placeholder)
+                    else
+                      Image.memory(
+                        animal.photo!.bytes,
+                        fit: BoxFit.cover,
+                        errorBuilder: (context, error, stack) =>
+                            const ColoredBox(color: PaColors.placeholder),
                       ),
-                      const SizedBox(height: PaSpace.xs),
-                      Text(animal.cardSummary, style: pa.text.bodySmall),
-                      if (availability != null) ...[
-                        const SizedBox(height: PaSpace.sm),
-                        Align(
-                          alignment: Alignment.centerLeft,
-                          child: PaStatusBadge(
-                            label: availability.label,
-                            tone: tone,
-                          ),
+                    if (isNew)
+                      const Positioned(
+                        left: PaSpace.md - 2,
+                        top: PaSpace.md - 2,
+                        child: PaStatusBadge(
+                          label: 'Novo',
+                          tone: PaBadgeTone.accent,
                         ),
-                      ],
-                    ],
-                  ),
+                      ),
+                  ],
                 ),
-              ],
-            ),
+              ),
+              Padding(
+                padding: const EdgeInsets.all(PaSpace.md),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      animal.name,
+                      style: pa.text.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: PaSpace.xs),
+                    Text(animal.cardSummary, style: pa.text.bodySmall),
+                    if (availability != null) ...[
+                      const SizedBox(height: PaSpace.sm),
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: PaStatusBadge(
+                          label: availability.label,
+                          tone: tone,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
           ),
         ),
       ),
+    );
+    if (onPressed == null) {
+      return Semantics(container: true, label: label, child: card);
+    }
+    return PaTappable(
+      onPressed: onPressed,
+      semanticLabel: label,
+      borderRadius: PaRadii.lgAll,
+      minSize: Size.zero,
+      child: card,
     );
   }
 }

@@ -53,6 +53,7 @@ void main() {
       'firebase_auth',
       'firebase_storage',
       'firebase_core',
+      'firebase_app_check',
     ];
     final dataFiles = RegExp(r'^lib/features/[^/]+/data/');
     final violations = <String>[];

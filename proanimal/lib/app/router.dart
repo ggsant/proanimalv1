@@ -3,10 +3,15 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../features/admin/admin_shell.dart';
+import '../features/adoptions/data/adoption_repository.dart';
+import '../features/adoptions/pages/adoption_requests_page.dart';
+import '../features/adoptions/state/adoption_requests_controller.dart';
 import '../features/animals/data/animal_repository.dart';
 import '../features/animals/pages/animal_form_page.dart';
+import '../features/animals/pages/animal_detail_page.dart';
 import '../features/animals/pages/animals_list_page.dart';
 import '../features/animals/state/animals_controller.dart';
+import '../features/animals/state/published_animal_controller.dart';
 import '../features/animals/state/published_animals_controller.dart';
 import '../features/animals/state/unsaved_changes_guard.dart';
 import '../features/auth/pages/login_page.dart';
@@ -20,11 +25,13 @@ import 'not_found_page.dart';
 /// | Rota                         | Tela                                  |
 /// |------------------------------|---------------------------------------|
 /// | `/`                          | Home com os animais publicados        |
+/// | `/animais/:id`               | Página de um animal publicado         |
 /// | `/entrar`                    | Login do administrador                |
 /// | `/admin`                     | Redireciona para `/admin/animais`     |
 /// | `/admin/animais`             | Lista de animais                      |
 /// | `/admin/animais/novo`        | Cadastro                              |
 /// | `/admin/animais/:id/editar`  | Edição                                |
+/// | `/admin/pedidos`             | Pedidos de adoção                     |
 GoRouter createRouter({
   required AuthController auth,
   required UnsavedChangesGuard guard,
@@ -63,18 +70,44 @@ GoRouter createRouter({
           child: const HomePage(),
         ),
       ),
+      GoRoute(
+        path: '/animais/:id',
+        builder: (context, state) {
+          final id = state.pathParameters['id']!;
+          return ChangeNotifierProvider(
+            key: ValueKey('animal-publico-$id'),
+            create: (context) =>
+                PublishedAnimalController(context.read<AnimalRepository>(), id)
+                  ..start(),
+            child: const AnimalDetailPage(),
+          );
+        },
+      ),
       GoRoute(path: '/entrar', builder: (context, state) => const LoginPage()),
       GoRoute(path: '/admin', redirect: (context, state) => '/admin/animais'),
       ShellRoute(
-        builder: (context, state, child) => ChangeNotifierProvider(
-          create: (context) =>
-              AnimalsController(context.read<AnimalRepository>())..start(),
+        builder: (context, state, child) => MultiProvider(
+          providers: [
+            ChangeNotifierProvider(
+              create: (context) =>
+                  AnimalsController(context.read<AnimalRepository>())..start(),
+            ),
+            ChangeNotifierProvider(
+              create: (context) =>
+                  AdoptionRequestsController(context.read<AdoptionRepository>())
+                    ..start(),
+            ),
+          ],
           child: AdminShell(child: child),
         ),
         routes: [
           GoRoute(
             path: '/admin/animais',
             builder: (context, state) => const AnimalsListPage(),
+          ),
+          GoRoute(
+            path: '/admin/pedidos',
+            builder: (context, state) => const AdoptionRequestsPage(),
           ),
           GoRoute(
             path: '/admin/animais/novo',

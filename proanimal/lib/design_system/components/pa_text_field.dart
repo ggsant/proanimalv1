@@ -36,6 +36,7 @@ class PaTextField extends StatelessWidget {
     this.suffixIcon,
     this.onSubmitted,
     this.autofillHints,
+    this.focusNode,
   });
 
   final String label;
@@ -65,6 +66,9 @@ class PaTextField extends StatelessWidget {
   final Widget? suffixIcon;
   final ValueChanged<String>? onSubmitted;
   final Iterable<String>? autofillHints;
+
+  /// Permite levar o foco ao campo (ex.: o primeiro campo com erro).
+  final FocusNode? focusNode;
 
   OutlineInputBorder _border(Color color, double width) => OutlineInputBorder(
     borderRadius: PaRadii.mdAll,
@@ -102,6 +106,7 @@ class PaTextField extends StatelessWidget {
           label: labelText,
           child: TextFormField(
             controller: controller,
+            focusNode: focusNode,
             initialValue: controller == null ? initialValue : null,
             onChanged: onChanged,
             enabled: enabled,

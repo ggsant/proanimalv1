@@ -21,6 +21,12 @@ class AnimalsController extends ChangeNotifier {
 
   LoadState<List<Animal>> get state => _state;
 
+  /// Os animais carregados (vazio enquanto carrega ou se deu erro).
+  List<Animal> get animals => switch (_state) {
+    LoadStateData<List<Animal>>(:final value) => value,
+    _ => const [],
+  };
+
   /// Mensagem da última ação que falhou (publicar ou retirar).
   String? get actionError => _actionError;
 

@@ -5,14 +5,17 @@ import 'package:provider/provider.dart';
 import '../../design_system/design_system.dart';
 import '../../shared/load_state.dart';
 import '../animals/models/animal.dart';
+import '../animals/models/animal_enums.dart';
 import '../animals/state/published_animals_controller.dart';
 import '../animals/widgets/animal_list_items.dart';
+import 'public_page_scaffold.dart';
 
-/// Página inicial pública: apresentação e os animais publicados, em cards.
+/// Página inicial pública: apresentação, busca, filtros e os animais
+/// publicados, em cards que abrem a página do animal.
 ///
 /// Os textos de apresentação são **provisórios** (copiados do protótipo) e
 /// precisam de validação da ONG.
-class HomePage extends StatelessWidget {
+class HomePage extends StatefulWidget {
   const HomePage({super.key});
 
   static const String title = 'Animais que esperam por um lar';
@@ -21,72 +24,213 @@ class HomePage extends StatelessWidget {
       'Conheça quem está disponível para adoção.';
 
   @override
+  State<HomePage> createState() => _HomePageState();
+}
+
+class _HomePageState extends State<HomePage> {
+  /// Muda ao limpar tudo: recria o campo de busca (ver `PaSearchField`).
+  int _searchEpoch = 0;
+
+  void _clearAll(PublishedAnimalsController controller) {
+    setState(() => _searchEpoch++);
+    controller.clearFilters();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final pa = context.pa;
     final compact = context.windowSize == PaWindowSize.compact;
     final controller = context.watch<PublishedAnimalsController>();
-    return Scaffold(
-      body: Column(
-        children: [
-          PaPublicHeader(
-            onBrandPressed: () => context.go('/'),
-            actions: [
-              PaButton(
-                label: 'Administração',
-                variant: PaButtonVariant.secondary,
-                dense: compact,
-                onPressed: () => context.go('/admin'),
+    final hasAnimals = switch (controller.state) {
+      LoadStateData<List<Animal>>(:final value) => value.isNotEmpty,
+      _ => false,
+    };
+    return PublicPageScaffold(
+      child: PaContentContainer(
+        maxWidth: PaBreakpoints.publicContentMaxWidth,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 640),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Semantics(
+                    header: true,
+                    child: Text(
+                      HomePage.title,
+                      style: compact
+                          ? pa.text.displaySmall
+                          : pa.text.displayLarge,
+                    ),
+                  ),
+                  const SizedBox(height: PaSpace.sm),
+                  Text(
+                    HomePage.intro,
+                    style: pa.text.bodyLarge.copyWith(color: pa.colors.muted),
+                  ),
+                ],
+              ),
+            ),
+            if (hasAnimals) ...[
+              const SizedBox(height: PaSpace.xl),
+              _SearchAndFilters(
+                controller: controller,
+                searchEpoch: _searchEpoch,
+                onClear: () => _clearAll(controller),
               ),
             ],
-          ),
-          Expanded(
-            child: SingleChildScrollView(
-              child: PaContentContainer(
-                maxWidth: PaBreakpoints.publicContentMaxWidth,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+            const SizedBox(height: PaSpace.xl),
+            _Catalog(
+              controller: controller,
+              onClear: () => _clearAll(controller),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SearchAndFilters extends StatelessWidget {
+  const _SearchAndFilters({
+    required this.controller,
+    required this.searchEpoch,
+    required this.onClear,
+  });
+
+  final PublishedAnimalsController controller;
+  final int searchEpoch;
+  final VoidCallback onClear;
+
+  @override
+  Widget build(BuildContext context) {
+    final compact = context.windowSize == PaWindowSize.compact;
+    final filters = controller.filters;
+    final searchField = ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 560),
+      child: PaSearchField(
+        key: ValueKey(searchEpoch),
+        label: 'Buscar animal',
+        hint: 'Nome, raça ou cidade',
+        onChanged: controller.setQuery,
+      ),
+    );
+    if (compact) {
+      final count = filters.activeFilterCount;
+      return Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(child: searchField),
+          const SizedBox(width: PaSpace.sm),
+          PaButton(
+            label: count == 0 ? 'Filtros' : 'Filtros ($count)',
+            icon: Icons.tune,
+            variant: PaButtonVariant.secondary,
+            onPressed: () => showPaSheet<void>(
+              context,
+              title: 'Filtros',
+              builder: (sheetContext) => ListenableBuilder(
+                listenable: controller,
+                builder: (context, _) => Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 640),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Semantics(
-                            header: true,
-                            child: Text(
-                              title,
-                              style: compact
-                                  ? pa.text.displaySmall
-                                  : pa.text.displayLarge,
-                            ),
-                          ),
-                          const SizedBox(height: PaSpace.sm),
-                          Text(
-                            intro,
-                            style: pa.text.bodyLarge.copyWith(
-                              color: pa.colors.muted,
-                            ),
-                          ),
-                        ],
+                    AnimalFilterFields(controller: controller),
+                    if (!controller.filters.isEmpty) ...[
+                      const SizedBox(height: PaSpace.md),
+                      PaButton(
+                        label: 'Limpar filtros',
+                        variant: PaButtonVariant.tertiary,
+                        onPressed: onClear,
                       ),
-                    ),
-                    const SizedBox(height: PaSpace.xl),
-                    _Catalog(controller: controller),
+                    ],
                   ],
                 ),
               ),
             ),
           ),
         ],
-      ),
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        searchField,
+        const SizedBox(height: PaSpace.lg),
+        AnimalFilterFields(controller: controller),
+        if (!filters.isEmpty) ...[
+          const SizedBox(height: PaSpace.sm),
+          PaButton(
+            label: 'Limpar filtros',
+            variant: PaButtonVariant.tertiary,
+            onPressed: onClear,
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// Os quatro grupos de filtro (espécie, porte, sexo e idade).
+class AnimalFilterFields extends StatelessWidget {
+  const AnimalFilterFields({super.key, required this.controller});
+
+  final PublishedAnimalsController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final f = controller.filters;
+    return Wrap(
+      spacing: PaSpace.xl,
+      runSpacing: PaSpace.lg,
+      children: [
+        PaChoiceField<AnimalSpecies>(
+          label: 'Espécie',
+          options: [
+            for (final v in AnimalSpecies.values)
+              PaChoiceOption(value: v, label: v.label),
+          ],
+          value: f.species,
+          onChanged: controller.setSpecies,
+        ),
+        PaChoiceField<AnimalSize>(
+          label: 'Porte',
+          options: [
+            for (final v in AnimalSize.values)
+              PaChoiceOption(value: v, label: v.label),
+          ],
+          value: f.size,
+          onChanged: controller.setSize,
+        ),
+        PaChoiceField<AnimalSex>(
+          label: 'Sexo',
+          options: [
+            for (final v in AnimalSex.values)
+              PaChoiceOption(value: v, label: v.label),
+          ],
+          value: f.sex,
+          onChanged: controller.setSex,
+        ),
+        PaChoiceField<AnimalAgeGroup>(
+          label: 'Idade',
+          options: [
+            for (final v in AnimalAgeGroup.values)
+              PaChoiceOption(value: v, label: v.label),
+          ],
+          value: f.ageGroup,
+          onChanged: controller.setAgeGroup,
+        ),
+      ],
     );
   }
 }
 
 class _Catalog extends StatelessWidget {
-  const _Catalog({required this.controller});
+  const _Catalog({required this.controller, required this.onClear});
 
   final PublishedAnimalsController controller;
+  final VoidCallback onClear;
 
   @override
   Widget build(BuildContext context) {
@@ -116,20 +260,36 @@ class _Catalog extends StatelessWidget {
               'Todos os animais encontraram um lar ou estão em atendimento. '
               'Volte em breve.',
         ),
-      LoadStateData<List<Animal>>(:final value) => Column(
+      LoadStateData<List<Animal>>() when controller.visible.isEmpty =>
+        PaEmptyState(
+          icon: Icons.search_off,
+          title: 'Nenhum animal encontrado',
+          message: 'Tente outro nome, raça ou cidade, ou tire algum filtro.',
+          action: PaButton(
+            label: 'Limpar busca e filtros',
+            variant: PaButtonVariant.secondary,
+            onPressed: onClear,
+          ),
+        ),
+      LoadStateData<List<Animal>>() => Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Semantics(
             liveRegion: true,
             child: Text(
-              '${value.length} ${value.length == 1 ? 'animal' : 'animais'}',
+              '${controller.visible.length} '
+              '${controller.visible.length == 1 ? 'animal' : 'animais'}',
               style: context.pa.text.bodySmall,
             ),
           ),
           const SizedBox(height: PaSpace.md),
           PaCardGrid(
             children: [
-              for (final animal in value) AnimalCatalogCard(animal: animal),
+              for (final animal in controller.visible)
+                AnimalCatalogCard(
+                  animal: animal,
+                  onPressed: () => context.go('/animais/${animal.id}'),
+                ),
             ],
           ),
         ],

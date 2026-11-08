@@ -4,7 +4,7 @@
   "type": "module",
   "description": "Testes das regras de seguranca do Firestore (emulador). Nao contem credenciais.",
   "scripts": {
-    "test": "firebase emulators:exec --only firestore --project demo-proanimal \"node --test\"",
+    "test": "firebase emulators:exec --only firestore --project demo-proanimal \"node --test --test-concurrency=1\"",
     "emuladores": "firebase emulators:start --only auth,firestore --project demo-proanimal",
     "semear": "node seed-emulators.mjs"
   },

@@ -5,16 +5,53 @@ import 'package:flutter/foundation.dart';
 import '../../../shared/load_state.dart';
 import '../data/animal_repository.dart';
 import '../models/animal.dart';
+import '../models/animal_enums.dart';
+import '../models/animal_filters.dart';
 
-/// Animais publicados para a home, lidos em tempo real. Funciona sem login.
+/// Animais publicados para a home, lidos em tempo real, com busca e filtros
+/// aplicados no navegador. Funciona sem login.
 class PublishedAnimalsController extends ChangeNotifier {
   PublishedAnimalsController(this._repository);
 
   final AnimalRepository _repository;
   StreamSubscription<List<Animal>>? _subscription;
   LoadState<List<Animal>> _state = const LoadState.loading();
+  AnimalFilters _filters = const AnimalFilters();
 
+  /// Todos os publicados (sem busca nem filtros).
   LoadState<List<Animal>> get state => _state;
+
+  AnimalFilters get filters => _filters;
+
+  /// Os publicados que passam pela busca e pelos filtros.
+  List<Animal> get visible => switch (_state) {
+    LoadStateData<List<Animal>>(:final value) => applyAnimalFilters(
+      value,
+      _filters,
+    ),
+    _ => const [],
+  };
+
+  void setQuery(String value) => _update(_filters.copyWith(query: value));
+
+  void setSpecies(AnimalSpecies? value) =>
+      _update(_filters.copyWith(species: value));
+
+  void setSize(AnimalSize? value) => _update(_filters.copyWith(size: value));
+
+  void setSex(AnimalSex? value) => _update(_filters.copyWith(sex: value));
+
+  void setAgeGroup(AnimalAgeGroup? value) =>
+      _update(_filters.copyWith(ageGroup: value));
+
+  /// Tira a busca e todos os filtros.
+  void clearFilters() => _update(const AnimalFilters());
+
+  void _update(AnimalFilters next) {
+    if (next == _filters) return;
+    _filters = next;
+    notifyListeners();
+  }
 
   /// Começa (ou recomeça, em "Tentar novamente") a ouvir o Firestore.
   void start() {

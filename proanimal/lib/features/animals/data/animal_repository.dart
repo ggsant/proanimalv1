@@ -13,6 +13,11 @@ abstract class AnimalRepository {
   /// antigo. Qualquer visitante pode ler.
   Stream<List<Animal>> watchPublished();
 
+  /// Um animal **publicado**, em tempo real. Emite `null` quando ele não
+  /// existe, é rascunho ou teve a publicação retirada (a página pública não
+  /// distingue os casos). Qualquer visitante pode ler.
+  Stream<Animal?> watchPublishedAnimal(String id);
+
   /// Lê um animal com as observações internas. `null` se não existir.
   Future<Animal?> get(String id);
 

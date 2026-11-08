@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../models/animal.dart';
@@ -45,6 +47,32 @@ class FirestoreAnimalRepository implements AnimalRepository {
         (snap) =>
             snap.docs.map(_read).toList()
               ..sort((a, b) => b.publishedAt!.compareTo(a.publishedAt!)),
+      );
+
+  /// Rascunho e documento inexistente chegam como `permission-denied` (as
+  /// regras negam a leitura de não publicados); os dois viram `null`.
+  @override
+  Stream<Animal?> watchPublishedAnimal(String id) => _animals
+      .doc(id)
+      .snapshots()
+      .map<Animal?>((doc) {
+        final data = doc.data();
+        if (!doc.exists || data == null || data['status'] != 'published') {
+          return null;
+        }
+        return _read(doc);
+      })
+      .transform(
+        StreamTransformer<Animal?, Animal?>.fromHandlers(
+          handleError: (error, stack, sink) {
+            if (error is FirebaseException &&
+                error.code == 'permission-denied') {
+              sink.add(null);
+            } else {
+              sink.addError(error, stack);
+            }
+          },
+        ),
       );
 
   @override

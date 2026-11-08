@@ -5,6 +5,11 @@ import 'package:proanimal/features/animals/data/animal_repository.dart';
 import 'package:proanimal/features/animals/data/photo_compressor.dart';
 import 'package:proanimal/features/animals/models/animal.dart';
 import 'package:proanimal/features/animals/models/animal_enums.dart';
+import 'package:proanimal/features/adoptions/data/adoption_repository.dart';
+import 'package:proanimal/features/adoptions/models/adoption_application.dart';
+import 'package:proanimal/features/adoptions/models/adoption_failure.dart';
+import 'package:proanimal/features/adoptions/models/adoption_request.dart';
+import 'package:proanimal/features/adoptions/models/adoption_request_status.dart';
 import 'package:proanimal/features/auth/data/auth_repository.dart';
 import 'package:proanimal/features/auth/models/auth_user.dart';
 
@@ -64,6 +69,22 @@ class InMemoryAnimalRepository implements AnimalRepository {
         (_animals.values.where((a) => a.isPublished).toList()
           ..sort((a, b) => b.publishedAt!.compareTo(a.publishedAt!))),
   );
+
+  @override
+  Stream<Animal?> watchPublishedAnimal(String id) async* {
+    final gate = watchGate;
+    if (gate != null) await gate.future;
+    if (failWatch) throw StateError('sem rede');
+    Animal? read() {
+      final a = _animals[id];
+      return a != null && a.isPublished ? a : null;
+    }
+
+    yield read();
+    await for (final _ in _changes.stream) {
+      yield read();
+    }
+  }
 
   @override
   Future<Animal?> get(String id) async {
@@ -184,5 +205,105 @@ class FakePhotoCompressor extends PhotoCompressor {
     calls++;
     if (fail) throw const PhotoCompressionException('imagem inválida');
     return input;
+  }
+}
+
+/// Pedidos de adoção em memória. Imita as regras do Firestore: um pedido por
+/// animal e por e-mail, no máximo 3 animais por e-mail, e apagar um pedido
+/// não devolve a vaga.
+class InMemoryAdoptionRepository implements AdoptionRepository {
+  InMemoryAdoptionRepository({DateTime Function()? clock})
+    : clock = clock ?? DateTime.now;
+
+  DateTime Function() clock;
+  final Map<String, AdoptionRequest> _requests = {};
+  final Map<String, int> _counters = {};
+  final StreamController<void> _changes = StreamController<void>.broadcast();
+
+  /// Faz o próximo `submit` falhar como falha de rede.
+  bool failNextSubmit = false;
+
+  /// Faz `watchAll` emitir erro.
+  bool failWatch = false;
+
+  /// Segura o `submit` (para testar o estado "enviando" e toques repetidos).
+  Completer<void>? submitGate;
+
+  /// Faz `updateStatus` e `delete` falharem.
+  bool failWrites = false;
+
+  /// Animais que aceitam pedidos (as regras consultam o animal).
+  Set<String>? acceptingAnimalIds;
+
+  int submitCalls = 0;
+  final List<AdoptionApplication> submitted = [];
+
+  List<AdoptionRequest> get all =>
+      _requests.values.toList()
+        ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+
+  @override
+  Future<void> submit(AdoptionApplication application) async {
+    submitCalls++;
+    final gate = submitGate;
+    if (gate != null) await gate.future;
+    if (failNextSubmit) {
+      failNextSubmit = false;
+      throw const AdoptionFailure(AdoptionFailureKind.unavailable);
+    }
+    final accepting = acceptingAnimalIds;
+    final duplicate = _requests.containsKey(application.requestId);
+    final used = _counters[application.email] ?? 0;
+    if ((accepting != null && !accepting.contains(application.animalId)) ||
+        duplicate ||
+        used >= AdoptionLimits.maxAnimalsPerPerson) {
+      throw const AdoptionFailure(AdoptionFailureKind.notAccepted);
+    }
+    submitted.add(application);
+    _counters[application.email] = used + 1;
+    _requests[application.requestId] = AdoptionRequest(
+      id: application.requestId,
+      animalId: application.animalId,
+      name: application.name,
+      phone: application.phone,
+      email: application.email,
+      message: application.message,
+      status: AdoptionRequestStatus.newRequest,
+      createdAt: clock(),
+    );
+    _changes.add(null);
+  }
+
+  @override
+  Stream<List<AdoptionRequest>> watchAll() async* {
+    if (failWatch) throw StateError('sem permissão');
+    yield all;
+    await for (final _ in _changes.stream) {
+      if (failWatch) throw StateError('sem permissão');
+      yield all;
+    }
+  }
+
+  @override
+  Future<void> updateStatus(String id, AdoptionRequestStatus status) async {
+    if (failWrites) throw StateError('falha ao gravar');
+    final r = _requests[id]!;
+    _requests[id] = r.copyWith(status: status);
+    _changes.add(null);
+  }
+
+  @override
+  Future<void> delete(String id) async {
+    if (failWrites) throw StateError('falha ao apagar');
+    _requests.remove(id);
+    _changes.add(null);
+  }
+
+  /// Coloca um pedido direto (monta cenários da gestão).
+  AdoptionRequest seed(AdoptionRequest request) {
+    _requests[request.id] = request;
+    _counters[request.email] = (_counters[request.email] ?? 0) + 1;
+    _changes.add(null);
+    return request;
   }
 }

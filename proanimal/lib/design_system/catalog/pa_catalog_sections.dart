@@ -792,3 +792,88 @@ class _CatalogPhotoPasswordGridSectionState
     );
   }
 }
+
+// ------------------------------------- abas, busca, filtros, folha e rodapé
+
+class CatalogNavigationSearchSection extends StatefulWidget {
+  const CatalogNavigationSearchSection({super.key});
+
+  @override
+  State<CatalogNavigationSearchSection> createState() =>
+      _CatalogNavigationSearchSectionState();
+}
+
+class _CatalogNavigationSearchSectionState
+    extends State<CatalogNavigationSearchSection> {
+  String _query = '';
+  String? _species;
+
+  @override
+  Widget build(BuildContext context) {
+    return _CatalogSection(
+      title: 'Abas, busca, filtros, folha e rodapé',
+      note:
+          'PaPublicHeader com abas (a sem ação mostra o aviso e não é botão), '
+          'PaSearchField, filtros com PaChoiceField, showPaSheet (painel de '
+          'filtros do celular) e PaPublicFooter.',
+      children: [
+        ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 860),
+          child: PaPublicHeader(
+            onBrandPressed: () {},
+            tabs: [
+              PaHeaderTab(label: 'Animais', selected: true, onPressed: () {}),
+              const PaHeaderTab(label: 'Como ajudar', hint: 'Em breve'),
+              const PaHeaderTab(label: 'Sobre a ONG', hint: 'Em breve'),
+            ],
+          ),
+        ),
+        const SizedBox(height: PaSpace.xl),
+        ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 560),
+          child: PaSearchField(
+            label: 'Buscar animal',
+            hint: 'Buscar por nome, raça ou cidade',
+            onChanged: (value) => setState(() => _query = value),
+          ),
+        ),
+        const SizedBox(height: PaSpace.sm),
+        Text(
+          _query.isEmpty ? 'Nada digitado.' : 'Buscando por "$_query".',
+          style: context.pa.text.bodySmall,
+        ),
+        const SizedBox(height: PaSpace.lg),
+        PaChoiceField<String>(
+          label: 'Espécie',
+          options: const [
+            PaChoiceOption(value: 'dog', label: 'Cão'),
+            PaChoiceOption(value: 'cat', label: 'Gato'),
+          ],
+          value: _species,
+          onChanged: (value) => setState(() => _species = value),
+        ),
+        const SizedBox(height: PaSpace.lg),
+        PaButton(
+          label: 'Abrir folha de filtros',
+          icon: Icons.tune,
+          variant: PaButtonVariant.secondary,
+          onPressed: () => showPaSheet<void>(
+            context,
+            title: 'Filtros',
+            builder: (_) =>
+                const Text('O conteúdo da folha vem de quem a abre.'),
+          ),
+        ),
+        const SizedBox(height: PaSpace.xl),
+        ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 860),
+          child: const PaPublicFooter(
+            title: 'Grupo ProAnimal de São Carlos',
+            description: 'Proteção e adoção responsável de cães e gatos.',
+            lines: ['contato@proanimal.example · (16) 90000-0000 (fictício)'],
+          ),
+        ),
+      ],
+    );
+  }
+}

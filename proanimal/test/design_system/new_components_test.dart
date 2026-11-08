@@ -1,4 +1,7 @@
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:proanimal/app/pro_animal_brand.dart';
 import 'package:proanimal/design_system/design_system.dart';
@@ -170,5 +173,179 @@ void main() {
       host(const PaStatusBadge(label: 'Novo', tone: PaBadgeTone.accent)),
     );
     expect(find.text('Novo'), findsOneWidget);
+  });
+
+  group('PaPublicHeader com abas (RF-01)', () {
+    Widget header({VoidCallback? onTap}) => MaterialApp(
+      theme: buildPaTheme(proAnimalBrand),
+      home: Scaffold(
+        body: PaPublicHeader(
+          onBrandPressed: () {},
+          tabs: [
+            PaHeaderTab(label: 'Animais', selected: true, onPressed: onTap),
+            const PaHeaderTab(label: 'Como ajudar', hint: 'Em breve'),
+          ],
+        ),
+      ),
+    );
+
+    testWidgets(
+      'aba com ação é botão selecionado; sem ação é só texto com aviso',
+      (tester) async {
+        final handle = tester.ensureSemantics();
+        var taps = 0;
+        await tester.pumpWidget(header(onTap: () => taps++));
+        expect(find.text('· Em breve'), findsOneWidget);
+        await tester.tap(find.text('Animais'));
+        await tester.tap(find.text('Como ajudar'));
+        expect(taps, 1);
+        expect(find.bySemanticsLabel('Como ajudar, Em breve'), findsOneWidget);
+        final node = tester.getSemantics(
+          find.widgetWithText(PaTappable, 'Animais'),
+        );
+        expect(node.flagsCollection.isSelected, ui.Tristate.isTrue);
+        handle.dispose();
+      },
+    );
+
+    testWidgets('abas têm alvo de pelo menos 44 px de altura', (tester) async {
+      await tester.pumpWidget(header(onTap: () {}));
+      expect(
+        tester.getSize(find.widgetWithText(PaTappable, 'Animais')).height,
+        greaterThanOrEqualTo(44),
+      );
+    });
+
+    testWidgets('abaixo de 1024 px as abas descem para uma segunda linha', (
+      tester,
+    ) async {
+      useScreen(tester, phone);
+      await tester.pumpWidget(header(onTap: () {}));
+      final brand = tester.getTopLeft(find.byType(PaBrandMark)).dy;
+      final tab = tester.getTopLeft(find.text('Animais')).dy;
+      expect(tab, greaterThan(brand + 20));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('em 768 px também ficam numa segunda linha', (tester) async {
+      useScreen(tester, tablet);
+      await tester.pumpWidget(header(onTap: () {}));
+      final brand = tester.getTopLeft(find.byType(PaBrandMark)).dy;
+      final tab = tester.getTopLeft(find.text('Animais')).dy;
+      expect(tab, greaterThan(brand + 20));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('no expandido ficam ao lado da logo', (tester) async {
+      useScreen(tester, desktop);
+      await tester.pumpWidget(header(onTap: () {}));
+      final brand = tester.getCenter(find.byType(PaBrandMark)).dy;
+      final tab = tester.getCenter(find.text('Animais')).dy;
+      expect((tab - brand).abs(), lessThan(20));
+    });
+  });
+
+  group('PaSearchField', () {
+    testWidgets('digitar avisa a mudança e o botão limpa (RF-03)', (
+      tester,
+    ) async {
+      final values = <String>[];
+      await tester.pumpWidget(
+        host(
+          PaSearchField(
+            label: 'Buscar animal',
+            hint: 'Buscar por nome',
+            onChanged: values.add,
+          ),
+        ),
+      );
+      expect(find.byTooltip('Limpar busca'), findsNothing);
+      await tester.enterText(find.byType(TextField), 'thor');
+      await tester.pump();
+      expect(values.last, 'thor');
+      await tester.tap(find.byTooltip('Limpar busca'));
+      await tester.pump();
+      expect(values.last, '');
+      expect(
+        tester.widget<TextField>(find.byType(TextField)).controller!.text,
+        '',
+      );
+    });
+
+    testWidgets('lido por leitores de tela pelo rótulo e com alvo de 44 px', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        host(
+          PaSearchField(
+            label: 'Buscar animal',
+            hint: 'Buscar por nome',
+            onChanged: (_) {},
+          ),
+        ),
+      );
+      expect(find.bySemanticsLabel(RegExp('Buscar animal')), findsWidgets);
+      expect(
+        tester.getSize(find.byType(TextField)).height,
+        greaterThanOrEqualTo(44),
+      );
+      handle.dispose();
+    });
+  });
+
+  group('PaPublicFooter (RF-02)', () {
+    testWidgets('mostra título, descrição e linhas recebidos', (tester) async {
+      await tester.pumpWidget(
+        host(
+          const PaPublicFooter(
+            title: 'Grupo',
+            description: 'Descrição do grupo',
+            lines: ['contato@proanimal.example'],
+          ),
+        ),
+      );
+      expect(find.text('Grupo'), findsOneWidget);
+      expect(find.text('Descrição do grupo'), findsOneWidget);
+      expect(find.text('contato@proanimal.example'), findsOneWidget);
+    });
+  });
+
+  group('showPaSheet (RF-04)', () {
+    testWidgets('abre, rola e fecha pelo botão e pelo Esc', (tester) async {
+      useScreen(tester, phone);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildPaTheme(proAnimalBrand),
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: Center(
+                child: PaButton(
+                  label: 'Abrir',
+                  onPressed: () => showPaSheet<void>(
+                    context,
+                    title: 'Filtros',
+                    builder: (_) => const Text('conteúdo da folha'),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Abrir'));
+      await tester.pumpAndSettle();
+      expect(find.text('Filtros'), findsOneWidget);
+      expect(find.text('conteúdo da folha'), findsOneWidget);
+      await tester.tap(find.text('Fechar'));
+      await tester.pumpAndSettle();
+      expect(find.text('conteúdo da folha'), findsNothing);
+
+      await tester.tap(find.text('Abrir'));
+      await tester.pumpAndSettle();
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(find.text('conteúdo da folha'), findsNothing);
+    });
   });
 }

@@ -1,7 +1,7 @@
 import 'dart:convert';
-import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:proanimal/app/app.dart';
@@ -11,6 +11,7 @@ import 'package:proanimal/features/animals/models/animal_enums.dart';
 import 'package:proanimal/features/animals/models/animal_photo.dart';
 import 'package:proanimal/features/animals/state/photo_picker.dart';
 import 'package:proanimal/features/auth/models/auth_user.dart';
+import 'package:proanimal/shared/app_clock.dart';
 import 'package:proanimal/features/auth/state/auth_controller.dart';
 
 import 'fakes.dart';
@@ -87,6 +88,7 @@ void useScreen(WidgetTester tester, Size size) {
 class TestEnv {
   TestEnv({
     required this.animals,
+    required this.adoptions,
     required this.authRepository,
     required this.auth,
     required this.picker,
@@ -94,6 +96,7 @@ class TestEnv {
   });
 
   final InMemoryAnimalRepository animals;
+  final InMemoryAdoptionRepository adoptions;
   final FakeAuthRepository authRepository;
   final AuthController auth;
   final FakePhotoPicker picker;
@@ -108,6 +111,8 @@ Future<TestEnv> pumpApp(
   String location = '/',
   bool signedIn = true,
   InMemoryAnimalRepository? animals,
+  InMemoryAdoptionRepository? adoptions,
+  AppClock? clock,
   FakePhotoPicker? picker,
   FakePhotoCompressor? compressor,
   bool settle = true,
@@ -117,6 +122,7 @@ Future<TestEnv> pumpApp(
   await tester.pumpWidget(const SizedBox());
 
   final repo = animals ?? InMemoryAnimalRepository();
+  final adoptionRepo = adoptions ?? InMemoryAdoptionRepository();
   final authRepo = FakeAuthRepository(signedIn: signedIn ? adminUser : null);
   final auth = AuthController(authRepo);
   await auth.initialize();
@@ -128,6 +134,8 @@ Future<TestEnv> pumpApp(
     ProAnimalApp(
       authController: auth,
       animalRepository: repo,
+      adoptionRepository: adoptionRepo,
+      clock: clock ?? const AppClock(),
       photoCompressor: cp,
       photoPicker: pk,
       initialLocation: location,
@@ -140,6 +148,7 @@ Future<TestEnv> pumpApp(
   }
   return TestEnv(
     animals: repo,
+    adoptions: adoptionRepo,
     authRepository: authRepo,
     auth: auth,
     picker: pk,
@@ -177,4 +186,38 @@ Future<void> createDraft(WidgetTester tester, String name) async {
   await tester.pump();
   await tester.tap(find.text('Salvar rascunho').last);
   await tester.pumpAndSettle();
+}
+
+/// Aperta Tab até o foco entrar num widget que satisfaz [inside]. Devolve se
+/// chegou (no máximo [limit] tentativas).
+Future<bool> tabUntilFocusInside(
+  WidgetTester tester,
+  bool Function(BuildContext context) inside, {
+  int limit = 60,
+}) async {
+  for (var i = 0; i < limit; i++) {
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pump();
+    final focusContext = FocusManager.instance.primaryFocus?.context;
+    if (focusContext != null && inside(focusContext)) return true;
+  }
+  return false;
+}
+
+/// O campo está com o foco do teclado?
+bool fieldHasFocus(WidgetTester tester, String label) => tester
+    .widget<EditableText>(
+      find.descendant(
+        of: textFieldLabeled(label),
+        matching: find.byType(EditableText),
+      ),
+    )
+    .focusNode
+    .hasFocus;
+
+/// Rola até o elemento ficar visível e atualiza a tela (o `ensureVisible` do
+/// teste só aplica a rolagem no próximo quadro).
+Future<void> reveal(WidgetTester tester, Finder finder) async {
+  await tester.ensureVisible(finder);
+  await tester.pump();
 }

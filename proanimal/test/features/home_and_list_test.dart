@@ -166,38 +166,6 @@ void main() {
     );
 
     testWidgets(
-      'não tem busca, filtros nem detalhe; os cards não são clicáveis (CA-28)',
-      (tester) async {
-        final repo = InMemoryAnimalRepository()
-          ..seed(
-            completeAnimal(
-              'a1',
-              status: AnimalStatus.published,
-              publishedAt: now,
-            ),
-          );
-        await pumpApp(tester, signedIn: false, animals: repo);
-
-        expect(find.byType(TextField), findsNothing);
-        expect(find.byType(TextFormField), findsNothing);
-        expect(
-          find.descendant(
-            of: find.byType(AnimalCatalogCard),
-            matching: find.byType(InkWell),
-          ),
-          findsNothing,
-        );
-        expect(
-          find.descendant(
-            of: find.byType(AnimalCatalogCard),
-            matching: find.byType(GestureDetector),
-          ),
-          findsNothing,
-        );
-      },
-    );
-
-    testWidgets(
       'grade: 2 colunas em 360 px e cards de pelo menos 250 px em 1280 px (CA-28)',
       (tester) async {
         final repo = InMemoryAnimalRepository();

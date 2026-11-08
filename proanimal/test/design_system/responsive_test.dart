@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:proanimal/app/pro_animal_brand.dart';
 import 'package:proanimal/design_system/catalog/pa_catalog_app.dart';
+import 'package:proanimal/features/adoptions/models/adoption_request.dart';
+import 'package:proanimal/features/adoptions/models/adoption_request_status.dart';
 import 'package:proanimal/features/animals/models/animal_enums.dart';
 
 import '../support/test_app.dart';
@@ -64,6 +66,88 @@ void main() {
           signedIn: false,
           animals: InMemoryAnimalRepository()..failWatch = true,
         );
+        expectNoHorizontalScroll(tester);
+      });
+
+      testWidgets('home com busca, filtros e nada encontrado (CA-30)', (
+        tester,
+      ) async {
+        await pumpApp(
+          tester,
+          size: size,
+          signedIn: false,
+          animals: withAnimals(),
+        );
+        expectNoHorizontalScroll(tester);
+        await tester.enterText(find.byType(TextField).first, 'zebra');
+        await tester.pumpAndSettle();
+        expect(find.text('Nenhum animal encontrado'), findsOneWidget);
+        expectNoHorizontalScroll(tester);
+        if (size == phone) {
+          await tester.tap(find.text('Filtros'));
+          await tester.pumpAndSettle();
+          expectNoHorizontalScroll(tester);
+        }
+      });
+
+      testWidgets(
+        'detalhe do animal com o formulário aberto e com erros (CA-30)',
+        (tester) async {
+          await pumpApp(
+            tester,
+            size: size,
+            signedIn: false,
+            animals: withAnimals(),
+            location: '/animais/a1',
+          );
+          expectNoHorizontalScroll(tester);
+          await reveal(tester, find.text('Quero adotar'));
+          await tester.tap(find.text('Quero adotar'));
+          await tester.pumpAndSettle();
+          expectNoHorizontalScroll(tester);
+          await reveal(tester, find.text('Enviar pedido'));
+          await tester.tap(find.text('Enviar pedido'));
+          await tester.pumpAndSettle();
+          expect(find.text('Informe seu nome completo.'), findsOneWidget);
+          expectNoHorizontalScroll(tester);
+        },
+      );
+
+      testWidgets('animal não encontrado (CA-30)', (tester) async {
+        await pumpApp(
+          tester,
+          size: size,
+          signedIn: false,
+          location: '/animais/nao-existe',
+        );
+        expect(find.text('Animal não encontrado'), findsOneWidget);
+        expectNoHorizontalScroll(tester);
+      });
+
+      testWidgets('pedidos de adoção: lista e detalhe (CA-30)', (tester) async {
+        final adoptions = InMemoryAdoptionRepository()
+          ..seed(
+            AdoptionRequest(
+              id: 'a1_ana@exemplo.test',
+              animalId: 'a1',
+              name: 'Ana Teste de Sobrenome Muito Comprido Para Quebrar',
+              phone: '16900000000',
+              email: 'ana.com.um.endereco.muito.comprido@exemplo.test',
+              message: 'Quero adotar. ' * 40,
+              status: AdoptionRequestStatus.contacted,
+              createdAt: DateTime(2026, 11, 8),
+            ),
+          );
+        await pumpApp(
+          tester,
+          size: size,
+          location: '/admin/pedidos',
+          animals: withAnimals(),
+          adoptions: adoptions,
+        );
+        expectNoHorizontalScroll(tester);
+        await tester.tap(find.text('Ver pedido'));
+        await tester.pumpAndSettle();
         expectNoHorizontalScroll(tester);
       });
 

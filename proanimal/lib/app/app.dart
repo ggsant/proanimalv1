@@ -4,12 +4,14 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../design_system/design_system.dart';
+import '../features/adoptions/data/adoption_repository.dart';
 import '../features/animals/data/animal_repository.dart';
 import '../features/animals/data/photo_compressor.dart';
 import '../features/animals/state/file_picker_photo_picker.dart';
 import '../features/animals/state/photo_picker.dart';
 import '../features/animals/state/unsaved_changes_guard.dart';
 import '../features/auth/state/auth_controller.dart';
+import '../shared/app_clock.dart';
 import 'pro_animal_brand.dart';
 import 'router.dart';
 
@@ -23,18 +25,24 @@ class ProAnimalApp extends StatefulWidget {
     super.key,
     required this.authController,
     required this.animalRepository,
+    required this.adoptionRepository,
     required this.photoCompressor,
     this.brand = proAnimalBrand,
     this.photoPicker,
     this.initialLocation = '/',
+    this.clock = const AppClock(),
   });
 
   final AuthController authController;
   final AnimalRepository animalRepository;
+  final AdoptionRepository adoptionRepository;
   final PhotoCompressor photoCompressor;
   final BrandConfig brand;
   final PhotoPicker? photoPicker;
   final String initialLocation;
+
+  /// Relógio do app (os testes entregam um controlável).
+  final AppClock clock;
 
   @override
   State<ProAnimalApp> createState() => _ProAnimalAppState();
@@ -71,6 +79,8 @@ class _ProAnimalAppState extends State<ProAnimalApp> {
           value: widget.authController,
         ),
         Provider<AnimalRepository>.value(value: widget.animalRepository),
+        Provider<AdoptionRepository>.value(value: widget.adoptionRepository),
+        Provider<AppClock>.value(value: widget.clock),
         Provider<PhotoCompressor>.value(value: widget.photoCompressor),
         Provider<UnsavedChangesGuard>.value(value: _guard),
         Provider<PhotoPicker>.value(value: _picker),
