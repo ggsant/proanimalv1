@@ -1,0 +1,197 @@
+rules_version = '2';
+
+// Regras de segurança do Pró Animal (ADR 0006 e ADR 0007).
+//  - animals/{id}: dados públicos do animal. Visitantes leem SÓ os publicados.
+//  - animals/{id}/private/notes: observações internas. SÓ administradores.
+//  - admins/{uid}: lista de administradores (criada à mão no console).
+//  - adoptionRequests/{animalId}_{email} e applicants/{email}: pedidos de
+//    adoção sem login e contador por e-mail (ADR 0009).
+// Tudo o que não está listado aqui é negado.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    // Administrador = conta cujo UID tem um documento em admins/{uid}.
+    function isAdmin() {
+      return isSignedIn() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    function strOk(v, max) {
+      return v is string && v.size() > 0 && v.size() <= max;
+    }
+
+    function optStr(v, max) {
+      return v == null || (v is string && v.size() <= max);
+    }
+
+    function photoOk(v) {
+      return v is bytes && v.size() > 0 && v.size() <= 900000;
+    }
+
+    // Campos permitidos e tipos válidos (vale para rascunho e publicado).
+    function validBase(d) {
+      return d.keys().hasOnly([
+          'name', 'species', 'sex', 'size', 'ageGroup', 'ageYears', 'breed',
+          'description', 'care', 'publicLocation', 'availability', 'status',
+          'publishedAt', 'updatedAt', 'photo', 'photoName'
+        ])
+        && strOk(d.get('name', null), 100)
+        && d.get('status', null) in ['draft', 'published']
+        && d.get('updatedAt', null) == request.time
+        && (d.get('species', null) == null || d.species in ['dog', 'cat'])
+        && (d.get('sex', null) == null || d.sex in ['female', 'male'])
+        && (d.get('size', null) == null || d.size in ['small', 'medium', 'large'])
+        && (d.get('ageGroup', null) == null
+            || d.ageGroup in ['puppy', 'young', 'adult', 'senior'])
+        && (d.get('ageYears', null) == null
+            || (d.ageYears is int && d.ageYears >= 0 && d.ageYears <= 40))
+        && optStr(d.get('breed', null), 100)
+        && optStr(d.get('description', null), 5000)
+        && optStr(d.get('care', null), 5000)
+        && optStr(d.get('publicLocation', null), 200)
+        && (d.get('availability', null) == null
+            || d.availability in ['available', 'underEvaluation', 'reserved'])
+        && (d.get('photo', null) == null || photoOk(d.photo))
+        && optStr(d.get('photoName', null), 200);
+    }
+
+    // Para publicar, TODOS os campos obrigatórios precisam estar preenchidos
+    // (as observações internas ficam em outro documento e são opcionais).
+    function complete(d) {
+      return d.get('species', null) in ['dog', 'cat']
+        && d.get('sex', null) in ['female', 'male']
+        && d.get('size', null) in ['small', 'medium', 'large']
+        && d.get('ageGroup', null) in ['puppy', 'young', 'adult', 'senior']
+        && d.get('ageYears', null) is int
+        && strOk(d.get('breed', null), 100)
+        && strOk(d.get('description', null), 5000)
+        && strOk(d.get('care', null), 5000)
+        && strOk(d.get('publicLocation', null), 200)
+        && d.get('availability', null) in ['available', 'underEvaluation', 'reserved']
+        && photoOk(d.get('photo', null))
+        && strOk(d.get('photoName', null), 200);
+    }
+
+    // publishedAt: horário do servidor ao publicar; inalterado enquanto
+    // publicado; ausente em rascunho.
+    function publishedAtOk(old, d) {
+      return (d.status == 'draft' && d.get('publishedAt', null) == null)
+        || (d.status == 'published'
+            && (old == null || old.status != 'published')
+            && d.get('publishedAt', null) == request.time)
+        || (d.status == 'published' && old != null && old.status == 'published'
+            && d.get('publishedAt', null) == old.publishedAt);
+    }
+
+    function validAnimal(old, d) {
+      return validBase(d)
+        && publishedAtOk(old, d)
+        && (d.status == 'draft' || complete(d));
+    }
+
+    match /admins/{uid} {
+      // Cada pessoa só pode ler o próprio documento (para o app saber se é
+      // administradora). Ninguém grava pelo app.
+      allow get: if isSignedIn() && request.auth.uid == uid;
+    }
+
+    match /animals/{animalId} {
+      // Visitantes: só publicados. Por isso a home consulta com
+      // where('status', isEqualTo: 'published').
+      allow get, list: if resource.data.status == 'published' || isAdmin();
+
+      allow create: if isAdmin() && validAnimal(null, request.resource.data);
+      allow update: if isAdmin()
+        && validAnimal(resource.data, request.resource.data);
+      // Sem exclusão nesta etapa.
+
+      match /private/{noteId} {
+        allow read: if isAdmin();
+        allow create, update: if isAdmin()
+          && noteId == 'notes'
+          && request.resource.data.keys().hasOnly(['internalNotes', 'updatedAt'])
+          && optStr(request.resource.data.get('internalNotes', null), 5000)
+          && request.resource.data.get('updatedAt', null) == request.time;
+      }
+    }
+
+    // ---- Pedidos de adoção (ADR 0009) -------------------------------------
+    // O visitante grava, em lote, o pedido e o contador do e-mail. O pedido
+    // só é aceito se o contador "depois" for o anterior + 1 (máx. 3) e o
+    // documento ainda não existir (um pedido por animal e por e-mail).
+    function applicantPath(email) {
+      return /databases/$(database)/documents/applicants/$(email);
+    }
+
+    function validRequest(requestId, d) {
+      return d.keys().hasOnly([
+          'animalId', 'name', 'phone', 'email', 'message', 'status', 'createdAt'
+        ])
+        && d.keys().hasAll([
+          'animalId', 'name', 'phone', 'email', 'message', 'status', 'createdAt'
+        ])
+        && d.animalId is string && d.animalId.size() > 0 && d.animalId.size() <= 100
+        && d.email is string && d.email.size() <= 254
+        && d.email == d.email.lower()
+        && d.email.matches('^[^\\s@/]+@[^\\s@/]+\\.[^\\s@/]+$')
+        && requestId == d.animalId + '_' + d.email
+        && d.phone is string && d.phone.matches('^[0-9]{10,11}$')
+        && d.name is string && d.name.size() >= 2 && d.name.size() <= 120
+        && d.message is string && d.message.size() >= 1 && d.message.size() <= 1000
+        && d.status == 'new'
+        && d.createdAt == request.time;
+    }
+
+    function animalAcceptsRequests(animalId) {
+      let a = get(/databases/$(database)/documents/animals/$(animalId)).data;
+      return a.status == 'published' && a.get('availability', null) == 'available';
+    }
+
+    function counterBefore(email) {
+      return exists(applicantPath(email)) ? get(applicantPath(email)).data.count : 0;
+    }
+
+    match /adoptionRequests/{requestId} {
+      allow read: if isAdmin();
+
+      allow create: if validRequest(requestId, request.resource.data)
+        && animalAcceptsRequests(request.resource.data.animalId)
+        && counterBefore(request.resource.data.email) < 3
+        && getAfter(applicantPath(request.resource.data.email)).data.count
+            == counterBefore(request.resource.data.email) + 1
+        && getAfter(applicantPath(request.resource.data.email)).data.lastRequestId
+            == requestId;
+
+      // O administrador só muda o andamento.
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+        && request.resource.data.status in ['new', 'contacted', 'closed'];
+
+      allow delete: if isAdmin();
+    }
+
+    match /applicants/{email} {
+      function lastRequestPath() {
+        return /databases/$(database)/documents/adoptionRequests/$(request.resource.data.lastRequestId);
+      }
+      function tiedToNewRequest() {
+        return request.resource.data.keys().hasOnly(['count', 'lastRequestId'])
+          && request.resource.data.lastRequestId is string
+          && !exists(lastRequestPath())
+          && existsAfter(lastRequestPath())
+          && getAfter(lastRequestPath()).data.email == email;
+      }
+
+      // O contador só nasce e só cresce de 1 em 1 (até 3), na mesma gravação
+      // que cria o pedido. Ninguém lê nem apaga pelo app.
+      allow create: if tiedToNewRequest() && request.resource.data.count == 1;
+      allow update: if tiedToNewRequest()
+        && request.resource.data.count == resource.data.count + 1
+        && request.resource.data.count <= 3;
+    }
+  }
+}

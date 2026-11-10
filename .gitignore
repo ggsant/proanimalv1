@@ -1,0 +1,10 @@
+# Configuração do Firebase gerada por `flutterfire configure`.
+# Não versionar; cada pessoa gera a sua (ver docs/projeto.md).
+proanimal/android/app/google-services.json
+proanimal/ios/Runner/GoogleService-Info.plist
+proanimal/macos/Runner/GoogleService-Info.plist
+proanimal/lib/firebase_options.dart
+proanimal/firebase.json
+
+# Dependências Node dos testes das regras do Firestore
+proanimal/firebase/node_modules/
