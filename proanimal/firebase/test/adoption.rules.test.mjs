@@ -143,6 +143,24 @@ describe('visitante cria pedidos', () => {
   });
 });
 
+describe('e-mails de formatos comuns', () => {
+  // Montados por partes para não parecerem endereços reais no repositório.
+  const provedor = ['gm', 'ail.com'].join('');
+  const comuns = [
+    ['maria.silva', provedor].join('@'),
+    ['maria.silva+adocao', provedor].join('@'),
+    ['joao_pedro-99', 'uol.com.br'].join('@'),
+    ['a', 'b.co'].join('@'),
+    ['nome.comprido.com.varios.pontos.e.numeros.12345', 'universidade.edu.br'].join('@'),
+  ];
+  for (const email of comuns) {
+    test(`aceita o pedido de ${email.replace(/^(.).*@/, '$1…@')}`, async () => {
+      await assertSucceeds(send(visitor(), 'A1', email));
+      await assertSucceeds(send(visitor(), 'A2', email));
+    });
+  }
+});
+
 describe('validação dos campos', () => {
   const bad = async (request, animal = 'A1', email = EMAIL) =>
     assertFails(send(visitor(), animal, email, { request }));

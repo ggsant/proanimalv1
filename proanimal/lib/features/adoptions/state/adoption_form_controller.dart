@@ -20,7 +20,8 @@ abstract final class AdoptionTexts {
   static const String notAccepted =
       'Não foi possível registrar este pedido. Isso acontece quando este '
       'e-mail já pediu este animal ou já pediu 3 animais. Se for o seu caso, '
-      'a ONG entrará em contato.';
+      'a ONG entrará em contato; se não for, tente de novo mais tarde ou '
+      'fale com a ONG.';
   static const String unavailable =
       'Não foi possível enviar agora. Seus dados continuam aqui: confira a '
       'conexão e tente de novo.';
@@ -68,7 +69,12 @@ class AdoptionFormController extends ChangeNotifier {
   void setName(String value) => _set(() => name = value);
   void setPhone(String value) => _set(() => phone = value);
   void setEmail(String value) => _set(() => email = value);
-  void setMessage(String value) => _set(() => message = value);
+  void setMessage(String value) {
+    message = value;
+    // O contador de caracteres acompanha a digitação desde a primeira letra.
+    notifyListeners();
+  }
+
   void setWebsite(String value) => website = value;
 
   void _set(VoidCallback change) {

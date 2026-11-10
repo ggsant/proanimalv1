@@ -121,6 +121,64 @@ void main() {
     );
   });
 
+  group('Contador de caracteres', () {
+    testWidgets('acompanha a digitação da resposta desde a primeira letra', (
+      tester,
+    ) async {
+      await openForm(tester);
+      expect(find.text('0/1000'), findsOneWidget);
+      await tester.enterText(textFieldLabeled(question), 'Quero adotar');
+      await tester.pump();
+      expect(find.text('12/1000'), findsOneWidget);
+      await tester.enterText(textFieldLabeled(question), 'x' * 1001);
+      await tester.pump();
+      expect(find.text('1001/1000'), findsOneWidget);
+    });
+  });
+
+  group('Máscaras (telefone e e-mail)', () {
+    String valueOf(WidgetTester tester, String label) => tester
+        .widget<EditableText>(
+          find.descendant(
+            of: textFieldLabeled(label),
+            matching: find.byType(EditableText),
+          ),
+        )
+        .controller
+        .text;
+
+    testWidgets(
+      'o telefone é formatado enquanto se digita e só aceita números',
+      (tester) async {
+        await openForm(tester);
+        await tester.enterText(textFieldLabeled('Telefone'), '16');
+        expect(valueOf(tester, 'Telefone'), '(16');
+        await tester.enterText(textFieldLabeled('Telefone'), '16933334444');
+        expect(valueOf(tester, 'Telefone'), '(16) 93333-4444');
+        await tester.enterText(textFieldLabeled('Telefone'), '1633ab334444');
+        expect(valueOf(tester, 'Telefone'), '(16) 3333-4444');
+      },
+    );
+
+    testWidgets(
+      'o e-mail fica sem espaços e em minúsculas, e é enviado assim',
+      (tester) async {
+        await openForm(tester);
+        await fill(
+          tester,
+          phone: '16933334444',
+          email: ' Ana.Teste@exemplo.test ',
+        );
+        expect(valueOf(tester, 'E-mail'), 'ana.teste@exemplo.test');
+        expect(valueOf(tester, 'Telefone'), '(16) 93333-4444');
+        await send(tester);
+        final sent = env.adoptions.submitted.single;
+        expect(sent.email, 'ana.teste@exemplo.test');
+        expect(sent.phone, '16933334444');
+      },
+    );
+  });
+
   group('Envio (RF-12)', () {
     testWidgets('grava o pedido normalizado e confirma (CA-17)', (
       tester,

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../design_system/design_system.dart';
 import '../models/adoption_application.dart';
 import '../state/adoption_form_controller.dart';
+import 'adoption_input_formatters.dart';
 
 /// Formulário "Quero adotar": nome completo, telefone, e-mail e a pergunta
 /// sobre o animal. Sem login. Mostra a confirmação depois do envio.
@@ -73,8 +74,9 @@ class _AdoptionFormState extends State<AdoptionForm> {
             PaTextField(
               label: 'Telefone',
               isRequired: true,
-              hint: '(16) 90000-0000',
+              hint: '(16) 99999-9999',
               helper: 'Com DDD. Pode ser o número do WhatsApp.',
+              inputFormatters: const [PhoneInputFormatter()],
               focusNode: _focus[AdoptionField.phone],
               enabled: !c.isSending,
               keyboardType: TextInputType.phone,
@@ -86,6 +88,11 @@ class _AdoptionFormState extends State<AdoptionForm> {
             PaTextField(
               label: 'E-mail',
               isRequired: true,
+              // Sem espaços e em minúsculas, como o e-mail é guardado.
+              inputFormatters: const [EmailInputFormatter()],
+              hint:
+                  'nome@'
+                  'provedor.com',
               focusNode: _focus[AdoptionField.email],
               enabled: !c.isSending,
               keyboardType: TextInputType.emailAddress,

@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/foundation.dart';
 
 import '../models/adoption_application.dart';
 import '../models/adoption_failure.dart';
@@ -37,6 +38,11 @@ class FirestoreAdoptionRepository implements AdoptionRepository {
     try {
       await batch.commit();
     } on FirebaseException catch (error) {
+      // Para quem mantém o site: o motivo real aparece no console do navegador
+      // (a tela mostra uma mensagem única; ver ADR 0009).
+      debugPrint(
+        'Pedido de adoção não gravado: ${error.code} ${error.message}',
+      );
       throw AdoptionFailure(
         error.code == 'permission-denied'
             ? AdoptionFailureKind.notAccepted
