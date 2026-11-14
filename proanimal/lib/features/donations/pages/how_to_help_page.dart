@@ -361,6 +361,7 @@ class _MaterialsCard extends StatelessWidget {
               borderRadius: PaRadii.mdAll,
             ),
             child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 for (var i = 0; i < featured.length; i++)
                   _NeedRow(
@@ -407,24 +408,22 @@ class _NeedRow extends StatelessWidget {
           horizontal: PaSpace.md,
           vertical: PaSpace.sm,
         ),
-        child: Wrap(
-          alignment: WrapAlignment.spaceBetween,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          spacing: PaSpace.sm,
-          runSpacing: PaSpace.xs,
+        child: Row(
           children: [
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(need.name, style: pa.text.label),
-                const SizedBox(height: PaSpace.xs),
-                PaStatusBadge(
-                  label: need.status.label,
-                  tone: _needTone(need.status),
-                ),
-              ],
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(need.name, style: pa.text.label),
+                  const SizedBox(height: PaSpace.xs),
+                  PaStatusBadge(
+                    label: need.status.label,
+                    tone: _needTone(need.status),
+                  ),
+                ],
+              ),
             ),
+            const SizedBox(width: PaSpace.sm),
             PaButton(
               label: 'Quero doar',
               variant: PaButtonVariant.secondary,

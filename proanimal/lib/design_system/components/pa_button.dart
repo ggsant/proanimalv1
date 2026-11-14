@@ -73,7 +73,17 @@ class PaButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final pa = context.pa;
-    final style = _style(pa.colors, pa.text.label.copyWith(fontSize: 15));
+    // O contorno (secundário) é mais fino e delicado: texto menor, borda de
+    // 1 px e menos altura visual. A área de toque continua com 48 px
+    // (`tapTargetSize: padded`).
+    final thin = variant == PaButtonVariant.secondary;
+    final style = _style(
+      pa.colors,
+      pa.text.label.copyWith(
+        fontSize: thin ? 14 : 15,
+        fontWeight: thin ? FontWeight.w500 : null,
+      ),
+    );
     final effectiveOnPressed = isLoading ? () {} : onPressed;
 
     final content = Row(
@@ -142,11 +152,15 @@ class PaButton extends StatelessWidget {
     final ringColor = filled ? c.accent : (border ?? fg);
 
     return ButtonStyle(
-      minimumSize: const WidgetStatePropertyAll(Size(64, PaSizes.control)),
+      minimumSize: WidgetStatePropertyAll(
+        Size(64, variant == PaButtonVariant.secondary ? 38 : PaSizes.control),
+      ),
       padding: WidgetStatePropertyAll(
         EdgeInsets.symmetric(
-          horizontal: dense ? PaSpace.lg : PaSpace.xl,
-          vertical: PaSpace.sm,
+          horizontal: dense ? PaSpace.md : PaSpace.xl,
+          vertical: variant == PaButtonVariant.secondary
+              ? PaSpace.xs
+              : PaSpace.sm,
         ),
       ),
       elevation: const WidgetStatePropertyAll(0),
@@ -177,9 +191,11 @@ class PaButton extends StatelessWidget {
         if (s.contains(WidgetState.disabled)) {
           return border == null
               ? BorderSide.none
-              : const BorderSide(
+              : BorderSide(
                   color: PaColors.disabled,
-                  width: PaSizes.borderStrong,
+                  width: variant == PaButtonVariant.secondary
+                      ? PaSizes.borderThin
+                      : PaSizes.borderStrong,
                 );
         }
         if (s.contains(WidgetState.focused) && paFocusRingVisible) {
@@ -187,7 +203,12 @@ class PaButton extends StatelessWidget {
         }
         return border == null
             ? BorderSide.none
-            : BorderSide(color: border, width: PaSizes.borderStrong);
+            : BorderSide(
+                color: border,
+                width: variant == PaButtonVariant.secondary
+                    ? PaSizes.borderThin
+                    : PaSizes.borderStrong,
+              );
       }),
     );
   }
