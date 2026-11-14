@@ -4,7 +4,6 @@ import 'dart:typed_data';
 
 import 'package:web/web.dart' as web;
 
-import '../models/photo_rules.dart';
 import 'photo_compressor.dart';
 
 PhotoCompressor createPhotoCompressor() => const WebPhotoCompressor();
@@ -15,16 +14,9 @@ PhotoCompressor createPhotoCompressor() => const WebPhotoCompressor();
 class WebPhotoCompressor extends PhotoCompressor {
   const WebPhotoCompressor();
 
-  /// Tentativas, da melhor para a mais agressiva: (largura máxima, qualidade).
-  static const List<(int, double)> _attempts = [
-    (800, 0.75),
-    (800, 0.6),
-    (640, 0.5),
-    (480, 0.45),
-  ];
-
   @override
-  Future<Uint8List> compress(Uint8List input) async {
+  Future<Uint8List> compress(Uint8List input, {ImageTarget? target}) async {
+    final goal = target ?? ImageTarget.photo;
     final web.ImageBitmap bitmap;
     try {
       final blob = web.Blob([input.toJS].toJS);
@@ -35,9 +27,9 @@ class WebPhotoCompressor extends PhotoCompressor {
       );
     }
     try {
-      for (final (maxWidth, quality) in _attempts) {
+      for (final (maxWidth, quality) in goal.attempts) {
         final out = await _encode(bitmap, maxWidth, quality);
-        if (out.length <= PhotoRules.maxStoredBytes) return out;
+        if (out.length <= goal.maxBytes) return out;
       }
     } finally {
       bitmap.close();

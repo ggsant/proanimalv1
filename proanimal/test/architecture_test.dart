@@ -95,17 +95,26 @@ void main() {
     expect(violations, isEmpty);
   });
 
-  test('package:web só na compressão de fotos', () {
-    final violations = <String>[];
-    for (final file in _dartFiles('lib')) {
-      final path = _relative(file);
-      if (path == 'lib/features/animals/data/photo_compressor_web.dart') {
-        continue;
+  test(
+    'package:web só na compressão de fotos e na abertura de comprovantes',
+    () {
+      const allowed = [
+        'lib/features/animals/data/photo_compressor_web.dart',
+        'lib/features/finance/state/receipt_opener_web.dart',
+      ];
+      final violations = <String>[];
+      for (final file in _dartFiles('lib')) {
+        final path = _relative(file);
+        if (allowed.contains(path)) {
+          continue;
+        }
+        if (file.readAsStringSync().contains('package:web')) {
+          violations.add(path);
+        }
       }
-      if (file.readAsStringSync().contains('package:web')) violations.add(path);
-    }
-    expect(violations, isEmpty);
-  });
+      expect(violations, isEmpty);
+    },
+  );
 
   test('main.dart inicializa o Firebase e monta os repositórios, sem chamar o Firestore direto', () {
     final text = File('lib/main.dart').readAsStringSync();

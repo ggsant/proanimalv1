@@ -6,7 +6,11 @@ import 'package:proanimal/features/donations/models/donation_type.dart';
 import 'package:proanimal/features/donations/state/donation_form_controller.dart';
 import 'package:proanimal/shared/app_clock.dart';
 
+import 'package:proanimal/features/finance/state/receipt_processor.dart';
+
 import '../support/donation_fakes.dart';
+import '../support/fakes.dart';
+import '../support/finance_fakes.dart';
 
 void main() {
   var now = DateTime(2026, 11, 10, 12);
@@ -26,8 +30,11 @@ void main() {
     DonationType type = DonationType.money,
     String? item,
     int? amount,
+    bool receipt = true,
   }) => DonationFormController(
     repo,
+    receiptPicker: FakeReceiptPicker(fakeReceiptFile('comprovante.pdf')),
+    receiptProcessor: ReceiptProcessor(FakePhotoCompressor()),
     origin: DonationOrigin.public,
     type: type,
     paymentMethods: payments,
@@ -36,17 +43,19 @@ void main() {
     initialItem: item,
     initialAmountCents: amount,
     clock: clock,
-  );
+  )..receipt = type == DonationType.money && receipt ? fakeReceipt() : null;
 
   DonationFormController manualForm({DonationType type = DonationType.money}) =>
       DonationFormController(
         repo,
+        receiptPicker: FakeReceiptPicker(fakeReceiptFile('comprovante.pdf')),
+        receiptProcessor: ReceiptProcessor(FakePhotoCompressor()),
         origin: DonationOrigin.manual,
         type: type,
         paymentMethods: payments,
         deliveryOptions: deliveries,
         clock: clock,
-      );
+      )..receipt = type == DonationType.money ? fakeReceipt() : null;
 
   /// Passa do tempo mínimo de preenchimento.
   void waitOneMinute() => now = now.add(const Duration(minutes: 1));
@@ -230,6 +239,7 @@ void main() {
     test('o público não vê os campos de data, mensagem nem situação', () {
       expect(publicForm().fields, [
         DonationField.amount,
+        DonationField.receipt,
         DonationField.name,
         DonationField.phone,
       ]);
@@ -311,5 +321,77 @@ void main() {
       c.setMessage('m' * 501);
       expect(await c.submit(), DonationField.message);
     });
+  });
+
+  group('comprovante (CA-17, CA-18, CA-36)', () {
+    test(
+      'CA-17: sem comprovante o aviso não é enviado e o erro aponta o campo',
+      () async {
+        final c = publicForm(amount: 5000, receipt: false)
+          ..setName('Ana Teste')
+          ..setPhone('16900000000');
+        waitOneMinute();
+        expect(await c.submit(), DonationField.receipt);
+        expect(c.errorFor(DonationField.receipt), DonationTexts.receiptMissing);
+        expect(repo.submitCalls, 0);
+      },
+    );
+
+    test('CA-17: o comprovante escolhido segue no aviso', () async {
+      final c = publicForm(amount: 5000, receipt: false)
+        ..setName('Ana Teste')
+        ..setPhone('16900000000');
+      await c.pickReceipt();
+      expect(c.receipt?.name, 'comprovante.pdf');
+      waitOneMinute();
+      expect(await c.submit(), isNull);
+      expect(repo.submitted.single.receipt?.name, 'comprovante.pdf');
+    });
+
+    test(
+      'CA-18: arquivo recusado mostra o erro na hora e não vira comprovante',
+      () async {
+        final c = DonationFormController(
+          repo,
+          receiptPicker: FakeReceiptPicker(fakeReceiptFile('nota.docx')),
+          receiptProcessor: ReceiptProcessor(FakePhotoCompressor()),
+          origin: DonationOrigin.public,
+          clock: clock,
+        );
+        await c.pickReceipt();
+        expect(c.receipt, isNull);
+        expect(
+          c.errorFor(DonationField.receipt),
+          contains('formato não aceito'),
+        );
+      },
+    );
+
+    test('remover o comprovante volta ao erro de campo obrigatório', () async {
+      final c = publicForm(amount: 5000)..removeReceipt();
+      expect(c.receipt, isNull);
+    });
+
+    test(
+      'CA-36: registro manual financeiro exige comprovante; materiais não',
+      () async {
+        final money = manualForm()
+          ..removeReceipt()
+          ..setAmountCents(5000)
+          ..setName('Doador Manual')
+          ..setMethod('Pix');
+        expect(await money.submit(), DonationField.receipt);
+        expect(repo.submitCalls, 0);
+
+        final materials = manualForm(type: DonationType.materials)
+          ..setItem('Cobertores')
+          ..setQuantity('8 unidades')
+          ..setName('Doador Manual')
+          ..setMethod('Entrega no abrigo');
+        expect(materials.fields, isNot(contains(DonationField.receipt)));
+        expect(await materials.submit(), isNull);
+        expect(repo.submitted.single.receipt, isNull);
+      },
+    );
   });
 }

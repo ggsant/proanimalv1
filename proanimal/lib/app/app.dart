@@ -8,6 +8,12 @@ import '../features/adoptions/data/adoption_repository.dart';
 import '../features/animals/data/animal_repository.dart';
 import '../features/donations/data/donation_catalog_repository.dart';
 import '../features/donations/data/donation_repository.dart';
+import '../features/finance/data/finance_repository.dart';
+import '../features/finance/state/file_picker_receipt_picker.dart';
+import '../features/finance/state/receipt_opener.dart';
+import '../features/finance/state/receipt_opener_factory.dart';
+import '../features/finance/state/receipt_picker.dart';
+import '../features/finance/state/receipt_processor.dart';
 import '../features/animals/data/photo_compressor.dart';
 import '../features/animals/state/file_picker_photo_picker.dart';
 import '../features/animals/state/photo_picker.dart';
@@ -30,9 +36,12 @@ class ProAnimalApp extends StatefulWidget {
     required this.adoptionRepository,
     required this.donationRepository,
     required this.donationCatalogRepository,
+    required this.financeRepository,
     required this.photoCompressor,
     this.brand = proAnimalBrand,
     this.photoPicker,
+    this.receiptPicker,
+    this.receiptOpener,
     this.initialLocation = '/',
     this.clock = const AppClock(),
   });
@@ -42,9 +51,12 @@ class ProAnimalApp extends StatefulWidget {
   final AdoptionRepository adoptionRepository;
   final DonationRepository donationRepository;
   final DonationCatalogRepository donationCatalogRepository;
+  final FinanceRepository financeRepository;
   final PhotoCompressor photoCompressor;
   final BrandConfig brand;
   final PhotoPicker? photoPicker;
+  final ReceiptPicker? receiptPicker;
+  final ReceiptOpener? receiptOpener;
   final String initialLocation;
 
   /// Relógio do app (os testes entregam um controlável).
@@ -58,12 +70,16 @@ class _ProAnimalAppState extends State<ProAnimalApp> {
   late final UnsavedChangesGuard _guard;
   late final GoRouter _router;
   late final PhotoPicker _picker;
+  late final ReceiptPicker _receiptPicker;
+  late final ReceiptOpener _receiptOpener;
 
   @override
   void initState() {
     super.initState();
     _guard = UnsavedChangesGuard();
     _picker = widget.photoPicker ?? const FilePickerPhotoPicker();
+    _receiptPicker = widget.receiptPicker ?? const FilePickerReceiptPicker();
+    _receiptOpener = widget.receiptOpener ?? createReceiptOpener();
     _router = createRouter(
       auth: widget.authController,
       guard: _guard,
@@ -90,10 +106,16 @@ class _ProAnimalAppState extends State<ProAnimalApp> {
         Provider<DonationCatalogRepository>.value(
           value: widget.donationCatalogRepository,
         ),
+        Provider<FinanceRepository>.value(value: widget.financeRepository),
         Provider<AppClock>.value(value: widget.clock),
         Provider<PhotoCompressor>.value(value: widget.photoCompressor),
         Provider<UnsavedChangesGuard>.value(value: _guard),
         Provider<PhotoPicker>.value(value: _picker),
+        Provider<ReceiptPicker>.value(value: _receiptPicker),
+        Provider<ReceiptOpener>.value(value: _receiptOpener),
+        Provider<ReceiptProcessor>.value(
+          value: ReceiptProcessor(widget.photoCompressor),
+        ),
       ],
       child: MaterialApp.router(
         title: widget.brand.name,

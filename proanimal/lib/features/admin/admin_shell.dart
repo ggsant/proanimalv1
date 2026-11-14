@@ -49,6 +49,12 @@ class AdminShell extends StatelessWidget {
           badge: donations.pendingCount,
           onPressed: () => context.go('/admin/doacoes'),
         ),
+        PaNavItem(
+          label: 'Finanças',
+          icon: Icons.account_balance_wallet_outlined,
+          selected: path.startsWith('/admin/financas'),
+          onPressed: () => context.go('/admin/financas'),
+        ),
       ],
       child: child,
     );

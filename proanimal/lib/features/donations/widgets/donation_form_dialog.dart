@@ -223,6 +223,19 @@ class _DonationFormDialogState extends State<DonationFormDialog> {
             error: c.errorFor(field),
             onPressed: sending ? null : () => _pickDate(c),
           ),
+          DonationField.receipt => PaFileField(
+            label: 'Comprovante do Pix (PDF ou imagem)',
+            isRequired: true,
+            fileName: c.receipt?.name,
+            focusNode: _focus[field],
+            isProcessing: c.isPickingReceipt,
+            helper: c.isPublic
+                ? 'Anexe o comprovante do Pix. Só a equipe o vê.'
+                : 'Anexe o comprovante da doação. Só a equipe o vê.',
+            errorText: c.errorFor(field),
+            onPick: sending ? null : c.pickReceipt,
+            onRemove: sending ? null : c.removeReceipt,
+          ),
           DonationField.message => PaTextField(
             label: 'Mensagem (opcional)',
             initialValue: c.message,

@@ -3,6 +3,9 @@ import 'package:flutter/foundation.dart';
 import '../../../shared/app_clock.dart';
 import '../../../shared/formatters.dart';
 import '../../../shared/phone.dart';
+import '../../finance/models/receipt.dart';
+import '../../finance/state/receipt_picker.dart';
+import '../../finance/state/receipt_processor.dart';
 import '../data/donation_repository.dart';
 import '../models/donation.dart';
 import '../models/donation_failure.dart';
@@ -19,6 +22,7 @@ enum DonationField {
   method,
   message,
   date,
+  receipt,
 }
 
 enum DonationFormStatus { editing, sending, sent }
@@ -32,6 +36,7 @@ abstract final class DonationTexts {
       'Aviso enviado. A equipe vai confirmar o recebimento.';
   static const String notAccepted =
       'Não foi possível enviar o aviso. Confira os dados e tente de novo.';
+  static const String receiptMissing = 'Anexe o comprovante (PDF ou imagem).';
   static const String unavailable =
       'Não foi possível enviar agora. Seus dados continuam aqui: confira a '
       'conexão e tente de novo.';
@@ -41,6 +46,8 @@ abstract final class DonationTexts {
 /// - **aviso público** (`origin == public`): visitante sem login; a doação
 ///   nasce pendente, o telefone é obrigatório, o item vem da lista da ONG e há
 ///   campo-isca e tempo mínimo contra robôs (como no pedido de adoção);
+/// - em **doação financeira** (nos dois usos) o **comprovante** é obrigatório
+///   (PDF ou imagem; ADR 0012);
 /// - **registro manual** (`origin == manual`): administrador; situação e data à
 ///   escolha, telefone opcional, item em texto livre e mensagem opcional.
 ///
@@ -48,6 +55,8 @@ abstract final class DonationTexts {
 class DonationFormController extends ChangeNotifier {
   DonationFormController(
     this._repository, {
+    required this._receiptPicker,
+    required this._receiptProcessor,
     required this.origin,
     this.type = DonationType.money,
     this.paymentMethods = const [],
@@ -65,6 +74,8 @@ class DonationFormController extends ChangeNotifier {
        date = DateTime(clock.now().year, clock.now().month, clock.now().day);
 
   final DonationRepository _repository;
+  final ReceiptPicker _receiptPicker;
+  final ReceiptProcessor _receiptProcessor;
   final DonationOrigin origin;
   final AppClock clock;
   final DateTime _openedAt;
@@ -102,11 +113,17 @@ class DonationFormController extends ChangeNotifier {
   /// Campo-isca: invisível para pessoas; só robôs o preenchem.
   String website = '';
 
+  /// Comprovante já preparado (PDF ou imagem reduzida), na doação financeira.
+  Receipt? receipt;
+  String? _receiptError;
+  bool _pickingReceipt = false;
+
   DonationFormStatus _status = DonationFormStatus.editing;
   String? _submitError;
   bool _attempted = false;
 
   DonationFormStatus get formStatus => _status;
+  bool get isPickingReceipt => _pickingReceipt;
   bool get isSending => _status == DonationFormStatus.sending;
   bool get isSent => _status == DonationFormStatus.sent;
   String? get submitError => _submitError;
@@ -155,6 +172,32 @@ class DonationFormController extends ChangeNotifier {
 
   void setWebsite(String value) => website = value;
 
+  /// Abre o seletor e prepara o arquivo. Recusas aparecem junto do campo.
+  Future<void> pickReceipt() async {
+    if (_pickingReceipt || isSending) return;
+    _pickingReceipt = true;
+    notifyListeners();
+    try {
+      final file = await _receiptPicker.pick();
+      if (file == null) return;
+      try {
+        receipt = await _receiptProcessor.process(file);
+        _receiptError = null;
+      } on ReceiptException catch (error) {
+        _receiptError = error.message;
+      }
+    } finally {
+      _pickingReceipt = false;
+      notifyListeners();
+    }
+  }
+
+  void removeReceipt() {
+    receipt = null;
+    _receiptError = null;
+    notifyListeners();
+  }
+
   void _set(VoidCallback change) {
     change();
     // Depois da primeira tentativa, os erros acompanham a digitação.
@@ -164,6 +207,7 @@ class DonationFormController extends ChangeNotifier {
   /// Campos que valem para o tipo atual, na ordem da tela.
   List<DonationField> get fields => [
     if (type == DonationType.money) DonationField.amount,
+    if (type == DonationType.money) DonationField.receipt,
     if (type == DonationType.materials) ...[
       DonationField.item,
       DonationField.quantity,
@@ -176,7 +220,13 @@ class DonationFormController extends ChangeNotifier {
   ];
 
   /// Erro do campo, ou `null`. Só aparece depois da primeira tentativa.
-  String? errorFor(DonationField field) => _attempted ? _validate(field) : null;
+  String? errorFor(DonationField field) {
+    // A recusa do arquivo aparece assim que a pessoa o escolhe.
+    if (field == DonationField.receipt && _receiptError != null) {
+      return _receiptError;
+    }
+    return _attempted ? _validate(field) : null;
+  }
 
   String? _validate(DonationField field) => switch (field) {
     DonationField.amount =>
@@ -224,6 +274,8 @@ class DonationFormController extends ChangeNotifier {
           : null,
     DonationField.date =>
       date.isAfter(clock.now()) ? 'A data não pode ser futura.' : null,
+    DonationField.receipt =>
+      receipt == null ? DonationTexts.receiptMissing : null,
   };
 
   DonationField? _firstInvalid() {
@@ -277,6 +329,7 @@ class DonationFormController extends ChangeNotifier {
           message: !isPublic && message.trim().isNotEmpty
               ? message.trim()
               : null,
+          receipt: money ? receipt : null,
         ),
       );
       _status = DonationFormStatus.sent;

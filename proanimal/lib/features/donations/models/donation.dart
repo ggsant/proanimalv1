@@ -1,5 +1,6 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 
+import '../../finance/models/receipt.dart';
 import 'donation_status.dart';
 import 'donation_type.dart';
 
@@ -39,6 +40,10 @@ abstract class Donation with _$Donation {
 
     /// Quando foi confirmada (só confirmadas).
     DateTime? confirmedAt,
+
+    /// Nome do arquivo do comprovante (só financeira; os bytes ficam em
+    /// documento à parte, ADR 0012).
+    String? receiptName,
   }) = _Donation;
 
   bool get isMoney => type == DonationType.money;
@@ -66,5 +71,8 @@ abstract class NewDonation with _$NewDonation {
     String? itemName,
     String? quantity,
     String? message,
+
+    /// Comprovante (obrigatório na doação financeira, ADR 0012).
+    Receipt? receipt,
   }) = _NewDonation;
 }

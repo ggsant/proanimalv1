@@ -5,8 +5,10 @@ import 'package:flutter/foundation.dart';
 import '../../../shared/app_clock.dart';
 import '../../../shared/formatters.dart';
 import '../../../shared/load_state.dart';
+import '../../finance/models/receipt.dart';
 import '../data/donation_repository.dart';
 import '../models/donation.dart';
+import '../models/donation_failure.dart';
 import '../models/donation_status.dart';
 import '../models/donation_type.dart';
 
@@ -140,7 +142,7 @@ class DonationsController extends ChangeNotifier {
 
   Future<void> setStatus(Donation donation, DonationStatus status) => _run(
     donation.id,
-    () => _repository.updateStatus(donation.id, status),
+    () => _repository.updateStatus(donation, status),
     'Não foi possível mudar a situação. Tente de novo.',
   );
 
@@ -152,9 +154,20 @@ class DonationsController extends ChangeNotifier {
 
   Future<void> remove(Donation donation) => _run(
     donation.id,
-    () => _repository.delete(donation.id),
+    () => _repository.delete(donation),
     'Não foi possível excluir a doação. Tente de novo.',
   );
+
+  /// Comprovante enviado pelo doador (`null` se não existir ou falhar).
+  Future<Receipt?> loadReceipt(String donationId) async {
+    try {
+      return await _repository.receipt(donationId);
+    } catch (_) {
+      _actionError = 'Não foi possível abrir o comprovante. Tente de novo.';
+      notifyListeners();
+      return null;
+    }
+  }
 
   Future<void> _run(
     String id,
@@ -166,6 +179,12 @@ class DonationsController extends ChangeNotifier {
     notifyListeners();
     try {
       await action();
+    } on DonationFailure catch (failure) {
+      _actionError = failure.kind == DonationFailureKind.missingReceipt
+          ? 'Esta doação não tem comprovante gravado, então não dá para '
+                'confirmar e lançar a receita. Exclua e registre de novo, '
+                'com o comprovante.'
+          : errorMessage;
     } catch (_) {
       _actionError = errorMessage;
     } finally {

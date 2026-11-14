@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../../../design_system/design_system.dart';
 import '../../../shared/formatters.dart';
+import '../../finance/state/receipt_opener.dart';
 import '../models/donation.dart';
 import '../models/donation_status.dart';
 import '../state/donations_controller.dart';
@@ -22,13 +24,23 @@ class DonationDialog extends StatelessWidget {
   final String donationId;
   final DateTime now;
 
+  Future<void> _openReceipt(BuildContext context, Donation donation) async {
+    final opener = context.read<ReceiptOpener>();
+    final receipt = await controller.loadReceipt(donation.id);
+    if (receipt != null) await opener.open(receipt);
+  }
+
   Future<void> _delete(BuildContext context, Donation donation) async {
+    final revenueNote =
+        donation.isMoney && donation.status == DonationStatus.confirmed
+        ? ' A receita lançada em Finanças também é removida.'
+        : '';
     final confirmed = await showPaConfirmDialog<bool>(
       context,
       title: 'Excluir a doação de ${donationDonorName(donation)}?',
       message:
           'A doação some da lista e dos cartões-resumo, e não dá para '
-          'desfazer. Use para avisos falsos ou registros errados.',
+          'desfazer. Use para avisos falsos ou registros errados.$revenueNote',
       actions: const [
         PaDialogAction(
           value: true,
@@ -152,6 +164,21 @@ class DonationDialog extends StatelessWidget {
                             label: 'Data',
                             value: formatFullDate(donation.donatedAt),
                           ),
+                          if (donation.isMoney)
+                            DonationDetailLine(
+                              label: 'Comprovante do doador',
+                              value: donation.receiptName ?? 'Sem comprovante',
+                              trailing: donation.receiptName == null
+                                  ? null
+                                  : PaButton(
+                                      label: 'Abrir',
+                                      icon: Icons.open_in_new,
+                                      variant: PaButtonVariant.secondary,
+                                      dense: true,
+                                      onPressed: () =>
+                                          _openReceipt(context, donation),
+                                    ),
+                            ),
                           if (donation.message != null &&
                               donation.message!.isNotEmpty)
                             DonationDetailLine(
@@ -162,13 +189,17 @@ class DonationDialog extends StatelessWidget {
                       ),
                     ),
                   ),
-                  if (donation.isMoney && donation.isPending) ...[
+                  if (donation.isMoney) ...[
                     const SizedBox(height: PaSpace.md),
-                    const PaBanner(
+                    PaBanner(
                       tone: PaTone.warning,
-                      message:
-                          'Confirmar o recebimento lança uma receita em '
-                          'Finanças.',
+                      message: status == DonationStatus.confirmed
+                          ? 'Esta doação gerou uma receita em Finanças. Voltar '
+                                'a Pendente, marcar Não recebida ou excluir a '
+                                'doação remove essa receita.'
+                          : 'Confirmar o recebimento lança uma receita em '
+                                'Finanças. Desfazer a confirmação remove essa '
+                                'receita.',
                     ),
                   ],
                   if (controller.actionError != null) ...[

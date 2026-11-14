@@ -9,7 +9,7 @@ import {
 } from '@firebase/rules-unit-testing';
 import {
   addDoc, collection, deleteDoc, doc, getDoc, getDocs, serverTimestamp,
-  setDoc, Timestamp, updateDoc, deleteField,
+  setDoc, Timestamp, updateDoc, deleteField, writeBatch, Bytes,
 } from 'firebase/firestore';
 
 let env;
@@ -39,6 +39,7 @@ beforeEach(async () => {
 const money = (extra = {}) => ({
   type: 'money', donorName: 'Doador Teste', phone: '16900000000',
   showName: false, status: 'pending', method: 'Pix', amountCents: 5000,
+  receiptName: 'comprovante.pdf',
   donatedAt: serverTimestamp(), createdAt: serverTimestamp(),
   origin: 'public', ...extra,
 });
@@ -51,12 +52,31 @@ const materials = (extra = {}) => ({
   origin: 'public', ...extra,
 });
 
+const receipt = (extra = {}) => ({
+  bytes: Bytes.fromUint8Array(new Uint8Array([1, 2, 3])),
+  contentType: 'application/pdf', name: 'comprovante.pdf', ...extra,
+});
+
+/**
+ * Grava a doação financeira com o comprovante no mesmo lote (ADR 0012), como
+ * o app. `col` é a coleção `donations`.
+ */
+async function addMoney(col, data, receiptData = receipt()) {
+  const db = col.firestore;
+  const ref = doc(col);
+  const batch = writeBatch(db);
+  batch.set(doc(db, `donationReceipts/${ref.id}`), receiptData);
+  batch.set(ref, data);
+  await batch.commit();
+  return ref;
+}
+
 /** Cria uma doação sem passar pelas regras e devolve o id. */
 async function seedDonation(data = {}) {
   let id;
   await env.withSecurityRulesDisabled(async (ctx) => {
     const ref = await addDoc(collection(ctx.firestore(), 'donations'), {
-      ...money(), donatedAt: Timestamp.now(), createdAt: Timestamp.now(), ...data,
+      ...materials(), donatedAt: Timestamp.now(), createdAt: Timestamp.now(), ...data,
     });
     id = ref.id;
   });
@@ -65,7 +85,7 @@ async function seedDonation(data = {}) {
 
 describe('CA-10: aviso público de doação', () => {
   test('visitante cria aviso de dinheiro válido', async () => {
-    await assertSucceeds(addDoc(collection(visitor(), 'donations'), money()));
+    await assertSucceeds(addMoney(collection(visitor(), 'donations'), money()));
   });
 
   test('visitante cria aviso de materiais válido', async () => {
@@ -73,42 +93,42 @@ describe('CA-10: aviso público de doação', () => {
   });
 
   test('usuário logado que não é administrador também cria o aviso', async () => {
-    await assertSucceeds(addDoc(collection(stranger(), 'donations'), money()));
+    await assertSucceeds(addMoney(collection(stranger(), 'donations'), money()));
   });
 
   test('recusa situação diferente de pendente', async () => {
     for (const status of ['confirmed', 'notReceived']) {
-      await assertFails(addDoc(collection(visitor(), 'donations'), money({ status })));
+      await assertFails(addMoney(collection(visitor(), 'donations'), money({ status })));
     }
   });
 
   test('recusa origem manual, confirmedAt e campo extra', async () => {
     const col = collection(visitor(), 'donations');
-    await assertFails(addDoc(col, money({ origin: 'manual' })));
-    await assertFails(addDoc(col, money({ confirmedAt: serverTimestamp() })));
-    await assertFails(addDoc(col, money({ extra: 'x' })));
+    await assertFails(addMoney(col, money({ origin: 'manual' })));
+    await assertFails(addMoney(col, money({ confirmedAt: serverTimestamp() })));
+    await assertFails(addMoney(col, money({ extra: 'x' })));
   });
 
   test('recusa itens de materiais num aviso de dinheiro e vice-versa', async () => {
     const col = collection(visitor(), 'donations');
-    await assertFails(addDoc(col, money({ itemName: 'Ração' })));
+    await assertFails(addMoney(col, money({ itemName: 'Ração' })));
     await assertFails(addDoc(col, materials({ amountCents: 5000 })));
   });
 
   test('recusa valor, nome, telefone, forma e textos inválidos', async () => {
     const col = collection(visitor(), 'donations');
-    await assertFails(addDoc(col, money({ amountCents: 0 })));
-    await assertFails(addDoc(col, money({ amountCents: 99 })));
-    await assertFails(addDoc(col, money({ amountCents: 10000001 })));
-    await assertFails(addDoc(col, money({ amountCents: 50.5 })));
-    await assertFails(addDoc(col, money({ donorName: 'A' })));
-    await assertFails(addDoc(col, money({ donorName: 'a'.repeat(121) })));
-    await assertFails(addDoc(col, money({ phone: '123456789' })));
-    await assertFails(addDoc(col, money({ phone: '' })));
-    await assertFails(addDoc(col, money({ phone: '(16) 90000-0000' })));
-    await assertFails(addDoc(col, money({ method: '' })));
-    await assertFails(addDoc(col, money({ showName: 'sim' })));
-    await assertFails(addDoc(col, money({ message: 'm'.repeat(501) })));
+    await assertFails(addMoney(col, money({ amountCents: 0 })));
+    await assertFails(addMoney(col, money({ amountCents: 99 })));
+    await assertFails(addMoney(col, money({ amountCents: 10000001 })));
+    await assertFails(addMoney(col, money({ amountCents: 50.5 })));
+    await assertFails(addMoney(col, money({ donorName: 'A' })));
+    await assertFails(addMoney(col, money({ donorName: 'a'.repeat(121) })));
+    await assertFails(addMoney(col, money({ phone: '123456789' })));
+    await assertFails(addMoney(col, money({ phone: '' })));
+    await assertFails(addMoney(col, money({ phone: '(16) 90000-0000' })));
+    await assertFails(addMoney(col, money({ method: '' })));
+    await assertFails(addMoney(col, money({ showName: 'sim' })));
+    await assertFails(addMoney(col, money({ message: 'm'.repeat(501) })));
     await assertFails(addDoc(col, materials({ quantity: '' })));
     await assertFails(addDoc(col, materials({ quantity: 'q'.repeat(201) })));
     await assertFails(addDoc(col, materials({ itemName: '' })));
@@ -123,8 +143,8 @@ describe('CA-10: aviso público de doação', () => {
 
   test('recusa datas que não são as do servidor', async () => {
     const col = collection(visitor(), 'donations');
-    await assertFails(addDoc(col, money({ createdAt: Timestamp.fromDate(new Date('2020-01-01')) })));
-    await assertFails(addDoc(col, money({ donatedAt: Timestamp.fromDate(new Date('2020-01-01')) })));
+    await assertFails(addMoney(col, money({ createdAt: Timestamp.fromDate(new Date('2020-01-01')) })));
+    await assertFails(addMoney(col, money({ donatedAt: Timestamp.fromDate(new Date('2020-01-01')) })));
   });
 
   test('visitante não lê, não altera e não exclui doações', async () => {
@@ -165,7 +185,7 @@ describe('CA-26: administrador', () => {
   });
 
   test('só a situação muda: valor, nome e outros campos não', async () => {
-    const id = await seedDonation();
+    const id = await seedDonation({ ...money(), donatedAt: Timestamp.now(), createdAt: Timestamp.now() });
     const ref = doc(admin(), `donations/${id}`);
     await assertFails(updateDoc(ref, { status: 'notReceived', amountCents: 999999 }));
     await assertFails(updateDoc(ref, { status: 'notReceived', donorName: 'Outro Nome' }));
@@ -173,29 +193,29 @@ describe('CA-26: administrador', () => {
 
   test('registra doação manual (situação à escolha, data informada) e exclui', async () => {
     const col = collection(admin(), 'donations');
-    await assertSucceeds(addDoc(col, money({
-      origin: 'manual', status: 'confirmed', confirmedAt: serverTimestamp(),
+    await assertSucceeds(addMoney(col, money({
+      origin: 'manual', status: 'pending',
       donatedAt: Timestamp.fromDate(new Date('2026-11-01')), phone: '',
     })));
     await assertSucceeds(addDoc(col, materials({
       origin: 'manual', status: 'pending', donatedAt: Timestamp.now(),
     })));
-    await assertSucceeds(addDoc(col, money({ origin: 'manual', status: 'notReceived' })));
+    await assertSucceeds(addMoney(col, money({ origin: 'manual', status: 'notReceived' })));
     const snap = await getDocs(col);
     await assertSucceeds(deleteDoc(doc(admin(), `donations/${snap.docs[0].id}`)));
   });
 
   test('registro manual confirmado exige confirmedAt do servidor', async () => {
     const col = collection(admin(), 'donations');
-    await assertFails(addDoc(col, money({ origin: 'manual', status: 'confirmed' })));
-    await assertFails(addDoc(col, money({
+    await assertFails(addMoney(col, money({ origin: 'manual', status: 'confirmed' })));
+    await assertFails(addMoney(col, money({
       origin: 'manual', status: 'pending', confirmedAt: serverTimestamp(),
     })));
   });
 
   test('telefone vazio só vale no registro manual', async () => {
-    await assertFails(addDoc(collection(admin(), 'donations'), money({ phone: '' })));
-    await assertSucceeds(addDoc(collection(admin(), 'donations'), money({ origin: 'manual', phone: '' })));
+    await assertFails(addMoney(collection(admin(), 'donations'), money({ phone: '' })));
+    await assertSucceeds(addMoney(collection(admin(), 'donations'), money({ origin: 'manual', phone: '' })));
   });
 });
 

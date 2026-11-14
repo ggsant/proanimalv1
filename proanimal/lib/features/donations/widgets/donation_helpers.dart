@@ -46,28 +46,39 @@ class DonationDetailLine extends StatelessWidget {
     super.key,
     required this.label,
     required this.value,
+    this.trailing,
   });
 
   final String label;
   final String value;
+
+  /// Ação ao lado do valor (ex.: "Abrir" o comprovante).
+  final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
     final pa = context.pa;
     return Padding(
       padding: const EdgeInsets.only(bottom: PaSpace.sm),
-      child: Semantics(
-        container: true,
-        label: '$label: $value',
-        child: ExcludeSemantics(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(label, style: pa.text.caption),
-              SelectableText(value, style: pa.text.body),
-            ],
+      child: Row(
+        children: [
+          Expanded(
+            child: Semantics(
+              container: true,
+              label: '$label: $value',
+              child: ExcludeSemantics(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(label, style: pa.text.caption),
+                    SelectableText(value, style: pa.text.body),
+                  ],
+                ),
+              ),
+            ),
           ),
-        ),
+          ?trailing,
+        ],
       ),
     );
   }

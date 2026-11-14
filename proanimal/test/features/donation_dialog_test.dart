@@ -76,7 +76,10 @@ void main() {
         findsOneWidget,
       );
       expect(
-        find.text('Confirmar o recebimento lança uma receita em Finanças.'),
+        find.text(
+          'Confirmar o recebimento lança uma receita em Finanças. Desfazer a '
+          'confirmação remove essa receita.',
+        ),
         findsOneWidget,
       );
       expect(find.text('Confirmar recebimento'), findsOneWidget);
@@ -117,7 +120,7 @@ void main() {
       expect(find.text('30 kg'), findsOneWidget);
       expect(find.text('Como entregar'), findsOneWidget);
       expect(find.text('Valor'), findsNothing);
-      expect(find.textContaining('Finanças'), findsNothing);
+      expect(find.textContaining('lança uma receita'), findsNothing);
     });
   });
 

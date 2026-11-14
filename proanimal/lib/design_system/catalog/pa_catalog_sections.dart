@@ -886,9 +886,11 @@ class CatalogSummaryAndAvatarSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return _CatalogSection(
-      title: 'Cartão-resumo, avatar, caixa de marcação e contador do menu',
+      title: 'Cartão-resumo, barra de proporção, campo de arquivo, avatar, caixa de marcação e contador do menu',
       note:
-          'PaStatCard (rótulo e valor; lido como "rótulo: valor"), PaCheckboxField, PaAvatar '
+          'PaStatCard (rótulo e valor; lido como "rótulo: valor"), PaProportionBar '
+          '(valor e porcentagem em texto; a barra só reforça), PaFileField '
+          '(arquivo com nome, erro e "preparando"), PaCheckboxField, PaAvatar '
           '(iniciais; decorativo, o nome aparece ao lado) e o contador de '
           'PaNavItem.badge (aparece só acima de zero).',
       children: [
@@ -909,7 +911,80 @@ class CatalogSummaryAndAvatarSection extends StatelessWidget {
                   value: 'R\$ 380,00',
                 ),
               ),
+              SizedBox(
+                width: 200,
+                child: PaStatCard(
+                  label: 'Recebido',
+                  value: 'R\$ 1.630,00',
+                  tone: PaStatTone.positive,
+                ),
+              ),
+              SizedBox(
+                width: 200,
+                child: PaStatCard(
+                  label: 'Gasto',
+                  value: 'R\$ 1.530,00',
+                  tone: PaStatTone.negative,
+                ),
+              ),
             ],
+          ),
+        ),
+        _Row(
+          label: 'PaProportionBar',
+          child: const SizedBox(
+            width: 360,
+            child: Column(
+              children: [
+                PaProportionBar(
+                  label: 'Eventos',
+                  valueText: 'R\$ 1.250 · 77%',
+                  fraction: 0.77,
+                ),
+                SizedBox(height: PaSpace.md),
+                PaProportionBar(
+                  label: 'Alimentação',
+                  valueText: 'R\$ 890 · 58%',
+                  fraction: 0.58,
+                  tone: PaBarTone.negative,
+                ),
+              ],
+            ),
+          ),
+        ),
+        _Row(
+          label: 'PaFileField',
+          child: SizedBox(
+            width: 360,
+            child: Column(
+              children: [
+                PaFileField(
+                  label: 'Comprovante (PDF ou imagem)',
+                  isRequired: true,
+                  helper: 'PDF de até 700 KB ou uma imagem.',
+                  onPick: () {},
+                ),
+                const SizedBox(height: PaSpace.md),
+                PaFileField(
+                  label: 'Comprovante (PDF ou imagem)',
+                  fileName: 'nota-fiscal.pdf',
+                  onPick: () {},
+                  onRemove: () {},
+                ),
+                const SizedBox(height: PaSpace.md),
+                PaFileField(
+                  label: 'Comprovante (PDF ou imagem)',
+                  errorText: 'Anexe o comprovante (PDF ou imagem).',
+                  onPick: () {},
+                ),
+                const SizedBox(height: PaSpace.md),
+                PaFileField(
+                  label: 'Comprovante (PDF ou imagem)',
+                  isProcessing: true,
+                  onPick: () {},
+                ),
+              ],
+            ),
           ),
         ),
         _Row(
