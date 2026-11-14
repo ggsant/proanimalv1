@@ -6,6 +6,10 @@ rules_version = '2';
 //  - admins/{uid}: lista de administradores (criada à mão no console).
 //  - adoptionRequests/{animalId}_{email} e applicants/{email}: pedidos de
 //    adoção sem login e contador por e-mail (ADR 0009).
+//  - donations/{id}: doações; o visitante só cria o aviso (pendente), só
+//    administradores leem e alteram. donationNeeds e donationOptions/main:
+//    itens necessários e listas de meios/formas, de leitura pública
+//    (ADR 0011).
 // Tudo o que não está listado aqui é negado.
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -192,6 +196,124 @@ service cloud.firestore {
       allow update: if tiedToNewRequest()
         && request.resource.data.count == resource.data.count + 1
         && request.resource.data.count <= 3;
+    }
+
+    // ---- Doações (ADR 0011) ------------------------------------------------
+    function donationKeys(d) {
+      return d.type == 'money'
+        ? ['type', 'donorName', 'phone', 'showName', 'status', 'method',
+           'message', 'donatedAt', 'createdAt', 'confirmedAt', 'origin',
+           'amountCents']
+        : ['type', 'donorName', 'phone', 'showName', 'status', 'method',
+           'message', 'donatedAt', 'createdAt', 'confirmedAt', 'origin',
+           'itemName', 'quantity'];
+    }
+
+    function donationRequired(d) {
+      return d.type == 'money'
+        ? d.keys().hasAll(['type', 'donorName', 'phone', 'showName', 'status',
+            'method', 'donatedAt', 'createdAt', 'origin', 'amountCents'])
+        : d.keys().hasAll(['type', 'donorName', 'phone', 'showName', 'status',
+            'method', 'donatedAt', 'createdAt', 'origin', 'itemName',
+            'quantity']);
+    }
+
+    function donationTypeOk(d) {
+      return d.type == 'money'
+        ? (d.amountCents is int && d.amountCents >= 100
+            && d.amountCents <= 10000000)
+        : (strOk(d.get('itemName', null), 100)
+            && strOk(d.get('quantity', null), 200));
+    }
+
+    // Campos comuns. O telefone é obrigatório no aviso público; no registro
+    // manual pode ficar vazio.
+    function donationCommonOk(d, phoneRequired) {
+      return d.get('type', null) in ['money', 'materials']
+        && d.keys().hasOnly(donationKeys(d))
+        && donationRequired(d)
+        && d.donorName is string && d.donorName.size() >= 2
+        && d.donorName.size() <= 120
+        && d.phone is string
+        && (d.phone.matches('^[0-9]{10,11}$')
+            || (!phoneRequired && d.phone == ''))
+        && d.showName is bool
+        && strOk(d.method, 60)
+        && optStr(d.get('message', null), 500)
+        && d.createdAt == request.time
+        && donationTypeOk(d);
+    }
+
+    function validPublicDonation(d) {
+      return donationCommonOk(d, true)
+        && d.origin == 'public'
+        && d.status == 'pending'
+        && d.donatedAt == request.time
+        && !('confirmedAt' in d);
+    }
+
+    function validManualDonation(d) {
+      return donationCommonOk(d, false)
+        && d.origin == 'manual'
+        && d.status in ['pending', 'confirmed', 'notReceived']
+        && d.donatedAt is timestamp
+        && (d.status == 'confirmed'
+            ? d.get('confirmedAt', null) == request.time
+            : !('confirmedAt' in d));
+    }
+
+    match /donations/{donationId} {
+      allow read: if isAdmin();
+      allow create: if validPublicDonation(request.resource.data)
+        || (isAdmin() && validManualDonation(request.resource.data));
+
+      // O administrador só muda a situação (e a data da confirmação).
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['status', 'confirmedAt'])
+        && request.resource.data.status in ['pending', 'confirmed', 'notReceived']
+        && (request.resource.data.status == 'confirmed'
+            ? request.resource.data.get('confirmedAt', null) == request.time
+            : !('confirmedAt' in request.resource.data));
+
+      allow delete: if isAdmin();
+    }
+
+    // Itens necessários: leitura pública, escrita só do administrador.
+    match /donationNeeds/{needId} {
+      allow read: if true;
+      allow create: if isAdmin()
+        && request.resource.data.keys().hasOnly(
+            ['name', 'status', 'featured', 'createdAt'])
+        && request.resource.data.keys().hasAll(
+            ['name', 'status', 'featured', 'createdAt'])
+        && strOk(request.resource.data.name, 100)
+        && request.resource.data.status in ['urgent', 'low', 'needed', 'inStock']
+        && request.resource.data.featured is bool
+        && request.resource.data.createdAt == request.time;
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['status', 'featured'])
+        && request.resource.data.status in ['urgent', 'low', 'needed', 'inStock']
+        && request.resource.data.featured is bool;
+      allow delete: if isAdmin();
+    }
+
+    // Listas de meios de pagamento e de formas de entrega.
+    match /donationOptions/{docId} {
+      allow read: if true;
+      allow create, update: if isAdmin()
+        && docId == 'main'
+        && request.resource.data.keys().hasOnly(
+            ['paymentMethods', 'deliveryOptions'])
+        && request.resource.data.keys().hasAll(
+            ['paymentMethods', 'deliveryOptions'])
+        && request.resource.data.paymentMethods is list
+        && request.resource.data.paymentMethods.size() >= 1
+        && request.resource.data.paymentMethods.size() <= 20
+        && request.resource.data.deliveryOptions is list
+        && request.resource.data.deliveryOptions.size() >= 1
+        && request.resource.data.deliveryOptions.size() <= 20;
     }
   }
 }

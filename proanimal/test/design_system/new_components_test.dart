@@ -14,6 +14,7 @@ Widget host(Widget child, {Size? size}) => MaterialApp(
 );
 
 void main() {
+  donationComponentsTests();
   group('PaPasswordField (CA-33)', () {
     testWidgets('esconde o texto, mostra e oculta pelo botão com tooltip', (
       tester,
@@ -346,6 +347,74 @@ void main() {
       await tester.sendKeyEvent(LogicalKeyboardKey.escape);
       await tester.pumpAndSettle();
       expect(find.text('conteúdo da folha'), findsNothing);
+    });
+  });
+}
+
+void donationComponentsTests() {
+  group('PaStatCard, PaAvatar e contador do menu (CA-28)', () {
+    testWidgets('PaStatCard mostra rótulo e valor e é lido como uma frase', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      await tester.pumpWidget(
+        host(const PaStatCard(label: 'A confirmar', value: '2')),
+      );
+      expect(find.text('A confirmar'), findsOneWidget);
+      expect(find.text('2'), findsOneWidget);
+      expect(find.bySemanticsLabel('A confirmar: 2'), findsOneWidget);
+      semantics.dispose();
+    });
+
+    test('PaAvatar.initials usa o primeiro e o último nome', () {
+      expect(PaAvatar.initials('Marcos Teixeira'), 'MT');
+      expect(PaAvatar.initials('Ana Maria de Souza'), 'AS');
+      expect(PaAvatar.initials('Anônimo'), 'A');
+      expect(PaAvatar.initials('   '), '?');
+    });
+
+    testWidgets('PaAvatar mostra as iniciais sem ser lido por leitor de tela', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      await tester.pumpWidget(host(const PaAvatar(name: 'Marcos Teixeira')));
+      expect(find.text('MT'), findsOneWidget);
+      expect(find.bySemanticsLabel('MT'), findsNothing);
+      semantics.dispose();
+    });
+
+    testWidgets('o contador do menu aparece acima de zero e some em zero', (
+      tester,
+    ) async {
+      Widget shell(int? badge) => MaterialApp(
+        theme: buildPaTheme(proAnimalBrand),
+        home: PaAdminShell(
+          onBrandPressed: () {},
+          footerLabel: 'Ver site',
+          onFooterPressed: () {},
+          navItems: [
+            PaNavItem(label: 'Doações', badge: badge, onPressed: () {}),
+          ],
+          child: const SizedBox(),
+        ),
+      );
+      tester.view.physicalSize = const Size(1440, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final semantics = tester.ensureSemantics();
+
+      await tester.pumpWidget(shell(2));
+      expect(find.text('2'), findsOneWidget);
+      expect(
+        find.bySemanticsLabel(RegExp('Doações, 2 pendentes')),
+        findsOneWidget,
+      );
+
+      await tester.pumpWidget(shell(0));
+      expect(find.text('0'), findsNothing);
+      await tester.pumpWidget(shell(null));
+      expect(find.byType(PaAdminShell), findsOneWidget);
+      semantics.dispose();
     });
   });
 }

@@ -14,6 +14,7 @@ import 'package:proanimal/features/auth/models/auth_user.dart';
 import 'package:proanimal/shared/app_clock.dart';
 import 'package:proanimal/features/auth/state/auth_controller.dart';
 
+import 'donation_fakes.dart';
 import 'fakes.dart';
 
 export 'fakes.dart';
@@ -89,6 +90,8 @@ class TestEnv {
   TestEnv({
     required this.animals,
     required this.adoptions,
+    required this.donations,
+    required this.donationCatalog,
     required this.authRepository,
     required this.auth,
     required this.picker,
@@ -97,6 +100,8 @@ class TestEnv {
 
   final InMemoryAnimalRepository animals;
   final InMemoryAdoptionRepository adoptions;
+  final InMemoryDonationRepository donations;
+  final InMemoryDonationCatalogRepository donationCatalog;
   final FakeAuthRepository authRepository;
   final AuthController auth;
   final FakePhotoPicker picker;
@@ -112,6 +117,8 @@ Future<TestEnv> pumpApp(
   bool signedIn = true,
   InMemoryAnimalRepository? animals,
   InMemoryAdoptionRepository? adoptions,
+  InMemoryDonationRepository? donations,
+  InMemoryDonationCatalogRepository? donationCatalog,
   AppClock? clock,
   FakePhotoPicker? picker,
   FakePhotoCompressor? compressor,
@@ -123,6 +130,8 @@ Future<TestEnv> pumpApp(
 
   final repo = animals ?? InMemoryAnimalRepository();
   final adoptionRepo = adoptions ?? InMemoryAdoptionRepository();
+  final donationRepo = donations ?? InMemoryDonationRepository();
+  final catalogRepo = donationCatalog ?? InMemoryDonationCatalogRepository();
   final authRepo = FakeAuthRepository(signedIn: signedIn ? adminUser : null);
   final auth = AuthController(authRepo);
   await auth.initialize();
@@ -135,6 +144,8 @@ Future<TestEnv> pumpApp(
       authController: auth,
       animalRepository: repo,
       adoptionRepository: adoptionRepo,
+      donationRepository: donationRepo,
+      donationCatalogRepository: catalogRepo,
       clock: clock ?? const AppClock(),
       photoCompressor: cp,
       photoPicker: pk,
@@ -149,6 +160,8 @@ Future<TestEnv> pumpApp(
   return TestEnv(
     animals: repo,
     adoptions: adoptionRepo,
+    donations: donationRepo,
+    donationCatalog: catalogRepo,
     authRepository: authRepo,
     auth: auth,
     picker: pk,

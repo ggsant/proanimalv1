@@ -6,6 +6,8 @@ import 'package:provider/provider.dart';
 import '../design_system/design_system.dart';
 import '../features/adoptions/data/adoption_repository.dart';
 import '../features/animals/data/animal_repository.dart';
+import '../features/donations/data/donation_catalog_repository.dart';
+import '../features/donations/data/donation_repository.dart';
 import '../features/animals/data/photo_compressor.dart';
 import '../features/animals/state/file_picker_photo_picker.dart';
 import '../features/animals/state/photo_picker.dart';
@@ -26,6 +28,8 @@ class ProAnimalApp extends StatefulWidget {
     required this.authController,
     required this.animalRepository,
     required this.adoptionRepository,
+    required this.donationRepository,
+    required this.donationCatalogRepository,
     required this.photoCompressor,
     this.brand = proAnimalBrand,
     this.photoPicker,
@@ -36,6 +40,8 @@ class ProAnimalApp extends StatefulWidget {
   final AuthController authController;
   final AnimalRepository animalRepository;
   final AdoptionRepository adoptionRepository;
+  final DonationRepository donationRepository;
+  final DonationCatalogRepository donationCatalogRepository;
   final PhotoCompressor photoCompressor;
   final BrandConfig brand;
   final PhotoPicker? photoPicker;
@@ -80,6 +86,10 @@ class _ProAnimalAppState extends State<ProAnimalApp> {
         ),
         Provider<AnimalRepository>.value(value: widget.animalRepository),
         Provider<AdoptionRepository>.value(value: widget.adoptionRepository),
+        Provider<DonationRepository>.value(value: widget.donationRepository),
+        Provider<DonationCatalogRepository>.value(
+          value: widget.donationCatalogRepository,
+        ),
         Provider<AppClock>.value(value: widget.clock),
         Provider<PhotoCompressor>.value(value: widget.photoCompressor),
         Provider<UnsavedChangesGuard>.value(value: _guard),

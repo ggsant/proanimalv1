@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../components/pa_brand_mark.dart';
 import '../components/pa_tappable.dart';
 import '../theme/pa_theme.dart';
+import '../tokens/colors.dart';
 import '../tokens/breakpoints.dart';
 import '../tokens/radii.dart';
 import '../tokens/sizes.dart';
@@ -15,12 +16,17 @@ class PaNavItem {
     required this.onPressed,
     this.selected = false,
     this.icon,
+    this.badge,
   });
 
   final String label;
   final VoidCallback onPressed;
   final bool selected;
   final IconData? icon;
+
+  /// Contador ao lado do rótulo (ex.: doações pendentes). Some quando é nulo
+  /// ou zero.
+  final int? badge;
 }
 
 /// Casca da área administrativa.
@@ -109,6 +115,7 @@ class PaAdminShell extends StatelessWidget {
                     label: item.label,
                     icon: item.icon,
                     selected: item.selected,
+                    badge: item.badge,
                     onPressed: () {
                       Navigator.of(drawerContext).pop();
                       item.onPressed();
@@ -388,6 +395,9 @@ class _NavTile extends StatelessWidget {
       child: PaTappable(
         onPressed: item.onPressed,
         selected: item.selected,
+        semanticLabel: item.badge != null && item.badge! > 0
+            ? '${item.label}, ${item.badge} pendentes'
+            : null,
         borderRadius: PaRadii.mdAll,
         hoverColor: c.onPrimary.withValues(alpha: 0.1),
         focusRingColor: c.onPrimary,
@@ -415,6 +425,27 @@ class _NavTile extends StatelessWidget {
                     style: pa.text.label.copyWith(color: c.onPrimary),
                   ),
                 ),
+                if (item.badge != null && item.badge! > 0) ...[
+                  DecoratedBox(
+                    decoration: const BoxDecoration(
+                      color: PaColors.danger,
+                      borderRadius: PaRadii.pillAll,
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: PaSpace.sm,
+                        vertical: PaSpace.xxs,
+                      ),
+                      child: Text(
+                        '${item.badge}',
+                        style: pa.text.labelSmall.copyWith(
+                          color: PaColors.onDanger,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: PaSpace.sm),
+                ],
                 if (item.selected)
                   Icon(
                     Icons.chevron_right,

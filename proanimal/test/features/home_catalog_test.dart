@@ -105,23 +105,26 @@ void main() {
     );
 
     testWidgets(
-      'Como ajudar e Sobre a ONG não têm ação e indicam "Em breve" (CA-02)',
+      'Sobre a ONG não tem ação e indica "Em breve"; Como ajudar leva à sua página (CA-02, demanda 004)',
       (tester) async {
         await pumpApp(tester, signedIn: false, animals: threeAnimals());
-        expect(find.text('· Em breve'), findsNWidgets(2));
-        await tester.tap(find.text('Como ajudar'));
+        expect(find.text('· Em breve'), findsOneWidget);
         await tester.tap(find.text('Sobre a ONG'));
         await tester.pumpAndSettle();
         expect(currentPath(tester), '/');
         expect(find.byType(AnimalCatalogCard), findsNWidgets(3));
-        // Não são botões nem entram na ordem de foco do teclado.
+        // Não é botão nem entra na ordem de foco do teclado.
         expect(
           find.descendant(
             of: find.byType(PaPublicHeader),
-            matching: find.widgetWithText(PaTappable, 'Como ajudar'),
+            matching: find.widgetWithText(PaTappable, 'Sobre a ONG'),
           ),
           findsNothing,
         );
+        // "Como ajudar" agora é um link (demanda 004).
+        await tester.tap(find.text('Como ajudar'));
+        await tester.pumpAndSettle();
+        expect(currentPath(tester), '/como-ajudar');
       },
     );
 
