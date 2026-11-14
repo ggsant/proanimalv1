@@ -4,12 +4,22 @@ import 'package:go_router/go_router.dart';
 import '../../design_system/design_system.dart';
 import 'public_info.dart';
 
+/// Aba do cabeçalho público que a página atual representa.
+enum PublicTab { animals, howToHelp }
+
 /// Estrutura das páginas públicas: cabeçalho com abas, conteúdo rolável e
 /// rodapé do grupo (colado ao fim da janela quando o conteúdo é curto).
 class PublicPageScaffold extends StatelessWidget {
-  const PublicPageScaffold({super.key, required this.child});
+  const PublicPageScaffold({
+    super.key,
+    required this.child,
+    this.current = PublicTab.animals,
+  });
 
   final Widget child;
+
+  /// Aba marcada como a da página atual.
+  final PublicTab current;
 
   @override
   Widget build(BuildContext context) {
@@ -23,10 +33,14 @@ class PublicPageScaffold extends StatelessWidget {
               // "Animais" cobre a lista e o detalhe de um animal.
               PaHeaderTab(
                 label: 'Animais',
-                selected: true,
+                selected: current == PublicTab.animals,
                 onPressed: () => context.go('/'),
               ),
-              const PaHeaderTab(label: 'Como ajudar', hint: 'Em breve'),
+              PaHeaderTab(
+                label: 'Como ajudar',
+                selected: current == PublicTab.howToHelp,
+                onPressed: () => context.go('/como-ajudar'),
+              ),
               const PaHeaderTab(label: 'Sobre a ONG', hint: 'Em breve'),
             ],
             actions: [

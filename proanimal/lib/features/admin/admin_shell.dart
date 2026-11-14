@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../../design_system/design_system.dart';
 import '../animals/state/unsaved_changes_guard.dart';
 import '../auth/state/auth_controller.dart';
+import '../donations/state/donations_controller.dart';
 
 /// Casca da gestão: menu, retorno ao site público e "Sair". Só é montada para
 /// administradores logados (o roteador protege `/admin…`).
@@ -18,6 +19,7 @@ class AdminShell extends StatelessWidget {
     final path = GoRouterState.of(context).uri.path;
     final auth = context.read<AuthController>();
     final guard = context.read<UnsavedChangesGuard>();
+    final donations = context.watch<DonationsController>();
     return PaAdminShell(
       onBrandPressed: () => context.go('/'),
       footerLabel: 'Ver site público',
@@ -39,6 +41,13 @@ class AdminShell extends StatelessWidget {
           icon: Icons.mail_outline,
           selected: path.startsWith('/admin/pedidos'),
           onPressed: () => context.go('/admin/pedidos'),
+        ),
+        PaNavItem(
+          label: 'Doações',
+          icon: Icons.volunteer_activism_outlined,
+          selected: path.startsWith('/admin/doacoes'),
+          badge: donations.pendingCount,
+          onPressed: () => context.go('/admin/doacoes'),
         ),
       ],
       child: child,

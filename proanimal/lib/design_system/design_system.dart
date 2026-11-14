@@ -4,9 +4,11 @@
 library;
 
 export 'brand/brand_config.dart';
+export 'components/pa_avatar.dart';
 export 'components/pa_banner.dart';
 export 'components/pa_brand_mark.dart';
 export 'components/pa_button.dart';
+export 'components/pa_checkbox_field.dart';
 export 'components/pa_choice_field.dart';
 export 'components/pa_confirm_dialog.dart';
 export 'components/pa_empty_state.dart';
@@ -19,6 +21,7 @@ export 'components/pa_photo_field.dart';
 export 'components/pa_search_field.dart';
 export 'components/pa_sheet.dart';
 export 'components/pa_skeleton.dart';
+export 'components/pa_stat_card.dart';
 export 'components/pa_status_badge.dart';
 export 'components/pa_tappable.dart';
 export 'components/pa_text_field.dart';

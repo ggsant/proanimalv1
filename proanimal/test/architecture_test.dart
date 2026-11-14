@@ -198,18 +198,22 @@ void main() {
     expect(violations, isEmpty);
   });
 
-  test('o app público não referencia o catálogo', () {
+  test('o app público não referencia o catálogo do design system', () {
+    // "Catálogo" aqui é o app de demonstração do design system
+    // (`catalog_main.dart`, `PaCatalogApp`); o catálogo de itens de doação
+    // (`DonationCatalog…`) é outra coisa.
+    final designCatalog = RegExp(r'catalog_main|pa_catalog|PaCatalog');
     final violations = <String>[];
     for (final dir in ['lib/features', 'lib/app']) {
       for (final file in _dartFiles(dir)) {
-        if (file.readAsStringSync().contains('catalog')) {
+        if (designCatalog.hasMatch(file.readAsStringSync())) {
           violations.add(_relative(file));
         }
       }
     }
     expect(
       File('lib/main.dart').readAsStringSync(),
-      isNot(contains('catalog')),
+      isNot(contains('catalog_main')),
     );
     expect(violations, isEmpty);
     expect(File('lib/catalog_main.dart').existsSync(), isTrue);

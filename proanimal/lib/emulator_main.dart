@@ -7,6 +7,8 @@ import 'package:flutter_web_plugins/url_strategy.dart';
 import 'app/app.dart';
 import 'features/adoptions/data/firestore_adoption_repository.dart';
 import 'features/animals/data/firestore_animal_repository.dart';
+import 'features/donations/data/firestore_donation_catalog_repository.dart';
+import 'features/donations/data/firestore_donation_repository.dart';
 import 'features/animals/data/photo_compressor_factory.dart';
 import 'features/auth/data/firebase_auth_repository.dart';
 import 'features/auth/state/auth_controller.dart';
@@ -41,6 +43,8 @@ Future<void> main() async {
       authController: auth,
       animalRepository: FirestoreAnimalRepository(),
       adoptionRepository: FirestoreAdoptionRepository(),
+      donationRepository: FirestoreDonationRepository(),
+      donationCatalogRepository: FirestoreDonationCatalogRepository(),
       photoCompressor: createPhotoCompressor(),
     ),
   );

@@ -877,3 +877,65 @@ class _CatalogNavigationSearchSectionState
     );
   }
 }
+
+// ---------------------------------------------------------------- resumo e avatar
+
+class CatalogSummaryAndAvatarSection extends StatelessWidget {
+  const CatalogSummaryAndAvatarSection({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return _CatalogSection(
+      title: 'Cartão-resumo, avatar, caixa de marcação e contador do menu',
+      note:
+          'PaStatCard (rótulo e valor; lido como "rótulo: valor"), PaCheckboxField, PaAvatar '
+          '(iniciais; decorativo, o nome aparece ao lado) e o contador de '
+          'PaNavItem.badge (aparece só acima de zero).',
+      children: [
+        _Row(
+          label: 'PaStatCard',
+          child: const Wrap(
+            spacing: PaSpace.md,
+            runSpacing: PaSpace.md,
+            children: [
+              SizedBox(
+                width: 200,
+                child: PaStatCard(label: 'A confirmar', value: '2'),
+              ),
+              SizedBox(
+                width: 200,
+                child: PaStatCard(
+                  label: 'Recebido em dinheiro (30 dias)',
+                  value: 'R\$ 380,00',
+                ),
+              ),
+            ],
+          ),
+        ),
+        _Row(
+          label: 'PaCheckboxField',
+          child: const SizedBox(
+            width: 320,
+            child: PaCheckboxField(
+              label: 'Autorizo divulgar meu nome',
+              value: true,
+              onChanged: null,
+            ),
+          ),
+        ),
+        _Row(
+          label: 'PaAvatar',
+          child: const Wrap(
+            spacing: PaSpace.sm,
+            children: [
+              PaAvatar(name: 'Ana Exemplo'),
+              PaAvatar(name: 'Carlos Teste'),
+              PaAvatar(name: 'Padaria Exemplo'),
+              PaAvatar(name: 'Anônimo'),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}

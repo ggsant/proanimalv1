@@ -13,6 +13,74 @@ async function json(response) {
   return body;
 }
 
+const DOCS = `${FIRESTORE}/v1/projects/${PROJECT}/databases/(default)/documents`;
+
+async function put(path, fields) {
+  await json(
+    await fetch(`${DOCS}/${path}`, {
+      method: 'PATCH',
+      headers: { 'content-type': 'application/json', authorization: 'Bearer owner' },
+      body: JSON.stringify({ fields }),
+    }),
+  );
+}
+
+const str = (stringValue) => ({ stringValue });
+const bool = (booleanValue) => ({ booleanValue });
+const int = (n) => ({ integerValue: String(n) });
+const time = (iso) => ({ timestampValue: new Date(iso).toISOString() });
+
+/** Itens necessários (lista sugerida, ADR 0011) e doações de exemplo, tudo fictício. */
+export async function seedDonations() {
+  const needs = [
+    ['Ração para cães adultos', 'urgent', true],
+    ['Ração para filhotes', 'low', true],
+    ['Areia sanitária', 'low', true],
+    ['Cobertores e mantas', 'needed', true],
+    ['Vermífugo', 'inStock', false],
+    ['Ração para gatos', 'needed', false],
+    ['Remédios e antipulgas', 'needed', false],
+    ['Tapetes higiênicos', 'needed', false],
+    ['Produtos de limpeza', 'needed', false],
+    ['Caixas de transporte', 'needed', false],
+    ['Coleiras e guias', 'needed', false],
+    ['Comedouros e bebedouros', 'needed', false],
+  ];
+  const start = Date.now();
+  for (const [i, [name, status, featured]] of needs.entries()) {
+    await put(`donationNeeds/seed-${String(i + 1).padStart(2, '0')}`, {
+      name: str(name), status: str(status), featured: bool(featured),
+      createdAt: time(start + i),
+    });
+  }
+
+  const day = 24 * 60 * 60 * 1000;
+  const ago = (days) => new Date(start - days * day).toISOString();
+  const donations = [
+    ['a', 'money', 'Marcos Exemplo', 'pending', 'Pix', 0, { amountCents: 15000, message: 'Para a castração dos próximos animais.' }],
+    ['b', 'materials', 'Padaria Exemplo', 'pending', 'Entrega no abrigo', 1, { itemName: 'Ração para cães adultos', quantity: '30 kg' }],
+    ['c', 'money', 'Luciana Teste', 'confirmed', 'Pix', 5, { amountCents: 8000 }],
+    ['d', 'materials', 'Clínica Exemplo', 'confirmed', 'Retirada pela equipe', 8, { itemName: 'Vermífugo', quantity: '12 caixas' }],
+    ['e', 'money', 'Pessoa Anônima', 'confirmed', 'Transferência', 14, { amountCents: 30000, showName: false }],
+    ['f', 'money', 'Sérgio Teste', 'notReceived', 'Boleto', 18, { amountCents: 5000 }],
+  ];
+  for (const [id, type, name, status, method, daysAgo, extra] of donations) {
+    const when = ago(daysAgo);
+    const fields = {
+      type: str(type), donorName: str(name), phone: str('16900000000'),
+      showName: bool(extra.showName ?? true), status: str(status), method: str(method),
+      origin: str('public'), donatedAt: time(when), createdAt: time(when),
+    };
+    if (extra.amountCents) fields.amountCents = int(extra.amountCents);
+    if (extra.itemName) fields.itemName = str(extra.itemName);
+    if (extra.quantity) fields.quantity = str(extra.quantity);
+    if (extra.message) fields.message = str(extra.message);
+    if (status === 'confirmed') fields.confirmedAt = time(when);
+    await put(`donations/seed-${id}`, fields);
+  }
+  console.log('Itens necessários e doações de exemplo criados (dados fictícios).');
+}
+
 export async function seed() {
   const created = await json(
     await fetch(`${AUTH}/identitytoolkit.googleapis.com/v1/accounts:signUp?key=demo`, {
@@ -42,6 +110,7 @@ export async function seed() {
     }),
   );
   console.log(`Administrador de teste criado: ${TEST_ADMIN.email} / ${TEST_ADMIN.password}`);
+  await seedDonations();
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {

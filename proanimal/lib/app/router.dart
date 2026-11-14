@@ -14,6 +14,13 @@ import '../features/animals/state/animals_controller.dart';
 import '../features/animals/state/published_animal_controller.dart';
 import '../features/animals/state/published_animals_controller.dart';
 import '../features/animals/state/unsaved_changes_guard.dart';
+import '../features/donations/data/donation_catalog_repository.dart';
+import '../features/donations/data/donation_repository.dart';
+import '../features/donations/pages/donations_page.dart';
+import '../features/donations/pages/how_to_help_page.dart';
+import '../features/donations/state/donation_catalog_controller.dart';
+import '../features/donations/state/donations_controller.dart';
+import '../shared/app_clock.dart';
 import '../features/auth/pages/login_page.dart';
 import '../features/auth/state/auth_controller.dart';
 import '../features/home/home_page.dart';
@@ -26,12 +33,14 @@ import 'not_found_page.dart';
 /// |------------------------------|---------------------------------------|
 /// | `/`                          | Home com os animais publicados        |
 /// | `/animais/:id`               | Página de um animal publicado         |
+/// | `/como-ajudar`               | Como ajudar (doar dinheiro e materiais) |
 /// | `/entrar`                    | Login do administrador                |
 /// | `/admin`                     | Redireciona para `/admin/animais`     |
 /// | `/admin/animais`             | Lista de animais                      |
 /// | `/admin/animais/novo`        | Cadastro                              |
 /// | `/admin/animais/:id/editar`  | Edição                                |
 /// | `/admin/pedidos`             | Pedidos de adoção                     |
+/// | `/admin/doacoes`            | Doações                               |
 GoRouter createRouter({
   required AuthController auth,
   required UnsavedChangesGuard guard,
@@ -83,6 +92,15 @@ GoRouter createRouter({
           );
         },
       ),
+      GoRoute(
+        path: '/como-ajudar',
+        builder: (context, state) => ChangeNotifierProvider(
+          create: (context) => DonationCatalogController(
+            context.read<DonationCatalogRepository>(),
+          )..start(),
+          child: const HowToHelpPage(),
+        ),
+      ),
       GoRoute(path: '/entrar', builder: (context, state) => const LoginPage()),
       GoRoute(path: '/admin', redirect: (context, state) => '/admin/animais'),
       ShellRoute(
@@ -97,6 +115,17 @@ GoRouter createRouter({
                   AdoptionRequestsController(context.read<AdoptionRepository>())
                     ..start(),
             ),
+            ChangeNotifierProvider(
+              create: (context) => DonationsController(
+                context.read<DonationRepository>(),
+                clock: context.read<AppClock>(),
+              )..start(),
+            ),
+            ChangeNotifierProvider(
+              create: (context) => DonationCatalogController(
+                context.read<DonationCatalogRepository>(),
+              )..start(),
+            ),
           ],
           child: AdminShell(child: child),
         ),
@@ -108,6 +137,10 @@ GoRouter createRouter({
           GoRoute(
             path: '/admin/pedidos',
             builder: (context, state) => const AdoptionRequestsPage(),
+          ),
+          GoRoute(
+            path: '/admin/doacoes',
+            builder: (context, state) => const DonationsPage(),
           ),
           GoRoute(
             path: '/admin/animais/novo',
