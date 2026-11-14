@@ -21,7 +21,9 @@ mixin _$Donation {
  String get method; DonationOrigin get origin; DateTime get donatedAt; DateTime get createdAt;/// Valor em centavos (só financeira).
  int? get amountCents;/// Item e quantidade (só materiais).
  String? get itemName; String? get quantity; String? get message;/// Quando foi confirmada (só confirmadas).
- DateTime? get confirmedAt;
+ DateTime? get confirmedAt;/// Nome do arquivo do comprovante (só financeira; os bytes ficam em
+/// documento à parte, ADR 0012).
+ String? get receiptName;
 /// Create a copy of Donation
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -33,20 +35,20 @@ $DonationCopyWith<Donation> get copyWith => _$DonationCopyWithImpl<Donation>(thi
 @override
 bool operator ==(Object other) {
   final _this = this as Donation;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is Donation&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.type, _this.type) || other.type == _this.type)&&(identical(other.donorName, _this.donorName) || other.donorName == _this.donorName)&&(identical(other.phone, _this.phone) || other.phone == _this.phone)&&(identical(other.showName, _this.showName) || other.showName == _this.showName)&&(identical(other.status, _this.status) || other.status == _this.status)&&(identical(other.method, _this.method) || other.method == _this.method)&&(identical(other.origin, _this.origin) || other.origin == _this.origin)&&(identical(other.donatedAt, _this.donatedAt) || other.donatedAt == _this.donatedAt)&&(identical(other.createdAt, _this.createdAt) || other.createdAt == _this.createdAt)&&(identical(other.amountCents, _this.amountCents) || other.amountCents == _this.amountCents)&&(identical(other.itemName, _this.itemName) || other.itemName == _this.itemName)&&(identical(other.quantity, _this.quantity) || other.quantity == _this.quantity)&&(identical(other.message, _this.message) || other.message == _this.message)&&(identical(other.confirmedAt, _this.confirmedAt) || other.confirmedAt == _this.confirmedAt));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is Donation&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.type, _this.type) || other.type == _this.type)&&(identical(other.donorName, _this.donorName) || other.donorName == _this.donorName)&&(identical(other.phone, _this.phone) || other.phone == _this.phone)&&(identical(other.showName, _this.showName) || other.showName == _this.showName)&&(identical(other.status, _this.status) || other.status == _this.status)&&(identical(other.method, _this.method) || other.method == _this.method)&&(identical(other.origin, _this.origin) || other.origin == _this.origin)&&(identical(other.donatedAt, _this.donatedAt) || other.donatedAt == _this.donatedAt)&&(identical(other.createdAt, _this.createdAt) || other.createdAt == _this.createdAt)&&(identical(other.amountCents, _this.amountCents) || other.amountCents == _this.amountCents)&&(identical(other.itemName, _this.itemName) || other.itemName == _this.itemName)&&(identical(other.quantity, _this.quantity) || other.quantity == _this.quantity)&&(identical(other.message, _this.message) || other.message == _this.message)&&(identical(other.confirmedAt, _this.confirmedAt) || other.confirmedAt == _this.confirmedAt)&&(identical(other.receiptName, _this.receiptName) || other.receiptName == _this.receiptName));
 }
 
 
 @override
 int get hashCode {
   final _this = this as Donation;
-  return Object.hash(runtimeType,_this.id,_this.type,_this.donorName,_this.phone,_this.showName,_this.status,_this.method,_this.origin,_this.donatedAt,_this.createdAt,_this.amountCents,_this.itemName,_this.quantity,_this.message,_this.confirmedAt);
+  return Object.hash(runtimeType,_this.id,_this.type,_this.donorName,_this.phone,_this.showName,_this.status,_this.method,_this.origin,_this.donatedAt,_this.createdAt,_this.amountCents,_this.itemName,_this.quantity,_this.message,_this.confirmedAt,_this.receiptName);
 }
 
 @override
 String toString() {
   final _this = this as Donation;
-  return 'Donation(id: ${_this.id}, type: ${_this.type}, donorName: ${_this.donorName}, phone: ${_this.phone}, showName: ${_this.showName}, status: ${_this.status}, method: ${_this.method}, origin: ${_this.origin}, donatedAt: ${_this.donatedAt}, createdAt: ${_this.createdAt}, amountCents: ${_this.amountCents}, itemName: ${_this.itemName}, quantity: ${_this.quantity}, message: ${_this.message}, confirmedAt: ${_this.confirmedAt})';
+  return 'Donation(id: ${_this.id}, type: ${_this.type}, donorName: ${_this.donorName}, phone: ${_this.phone}, showName: ${_this.showName}, status: ${_this.status}, method: ${_this.method}, origin: ${_this.origin}, donatedAt: ${_this.donatedAt}, createdAt: ${_this.createdAt}, amountCents: ${_this.amountCents}, itemName: ${_this.itemName}, quantity: ${_this.quantity}, message: ${_this.message}, confirmedAt: ${_this.confirmedAt}, receiptName: ${_this.receiptName})';
 }
 
 
@@ -57,7 +59,7 @@ abstract mixin class $DonationCopyWith<$Res>  {
   factory $DonationCopyWith(Donation value, $Res Function(Donation) _then) = _$DonationCopyWithImpl;
 @useResult
 $Res call({
- String id, DonationType type, String donorName, String phone, bool showName, DonationStatus status, String method, DonationOrigin origin, DateTime donatedAt, DateTime createdAt, int? amountCents, String? itemName, String? quantity, String? message, DateTime? confirmedAt
+ String id, DonationType type, String donorName, String phone, bool showName, DonationStatus status, String method, DonationOrigin origin, DateTime donatedAt, DateTime createdAt, int? amountCents, String? itemName, String? quantity, String? message, DateTime? confirmedAt, String? receiptName
 });
 
 
@@ -74,7 +76,7 @@ class _$DonationCopyWithImpl<$Res>
 
 /// Create a copy of Donation
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? type = null,Object? donorName = null,Object? phone = null,Object? showName = null,Object? status = null,Object? method = null,Object? origin = null,Object? donatedAt = null,Object? createdAt = null,Object? amountCents = freezed,Object? itemName = freezed,Object? quantity = freezed,Object? message = freezed,Object? confirmedAt = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? type = null,Object? donorName = null,Object? phone = null,Object? showName = null,Object? status = null,Object? method = null,Object? origin = null,Object? donatedAt = null,Object? createdAt = null,Object? amountCents = freezed,Object? itemName = freezed,Object? quantity = freezed,Object? message = freezed,Object? confirmedAt = freezed,Object? receiptName = freezed,}) {
   return _then(Donation(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,type: null == type ? _self.type : type // ignore: cast_nullable_to_non_nullable
@@ -91,7 +93,8 @@ as int?,itemName: freezed == itemName ? _self.itemName : itemName // ignore: cas
 as String?,quantity: freezed == quantity ? _self.quantity : quantity // ignore: cast_nullable_to_non_nullable
 as String?,message: freezed == message ? _self.message : message // ignore: cast_nullable_to_non_nullable
 as String?,confirmedAt: freezed == confirmedAt ? _self.confirmedAt : confirmedAt // ignore: cast_nullable_to_non_nullable
-as DateTime?,
+as DateTime?,receiptName: freezed == receiptName ? _self.receiptName : receiptName // ignore: cast_nullable_to_non_nullable
+as String?,
   ));
 }
 
@@ -176,10 +179,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  DonationType type,  String donorName,  String phone,  bool showName,  DonationStatus status,  String method,  DonationOrigin origin,  DateTime donatedAt,  DateTime createdAt,  int? amountCents,  String? itemName,  String? quantity,  String? message,  DateTime? confirmedAt)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  DonationType type,  String donorName,  String phone,  bool showName,  DonationStatus status,  String method,  DonationOrigin origin,  DateTime donatedAt,  DateTime createdAt,  int? amountCents,  String? itemName,  String? quantity,  String? message,  DateTime? confirmedAt,  String? receiptName)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _Donation() when $default != null:
-return $default(_that.id,_that.type,_that.donorName,_that.phone,_that.showName,_that.status,_that.method,_that.origin,_that.donatedAt,_that.createdAt,_that.amountCents,_that.itemName,_that.quantity,_that.message,_that.confirmedAt);case _:
+return $default(_that.id,_that.type,_that.donorName,_that.phone,_that.showName,_that.status,_that.method,_that.origin,_that.donatedAt,_that.createdAt,_that.amountCents,_that.itemName,_that.quantity,_that.message,_that.confirmedAt,_that.receiptName);case _:
   return orElse();
 
 }
@@ -197,10 +200,10 @@ return $default(_that.id,_that.type,_that.donorName,_that.phone,_that.showName,_
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  DonationType type,  String donorName,  String phone,  bool showName,  DonationStatus status,  String method,  DonationOrigin origin,  DateTime donatedAt,  DateTime createdAt,  int? amountCents,  String? itemName,  String? quantity,  String? message,  DateTime? confirmedAt)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  DonationType type,  String donorName,  String phone,  bool showName,  DonationStatus status,  String method,  DonationOrigin origin,  DateTime donatedAt,  DateTime createdAt,  int? amountCents,  String? itemName,  String? quantity,  String? message,  DateTime? confirmedAt,  String? receiptName)  $default,) {final _that = this;
 switch (_that) {
 case _Donation():
-return $default(_that.id,_that.type,_that.donorName,_that.phone,_that.showName,_that.status,_that.method,_that.origin,_that.donatedAt,_that.createdAt,_that.amountCents,_that.itemName,_that.quantity,_that.message,_that.confirmedAt);case _:
+return $default(_that.id,_that.type,_that.donorName,_that.phone,_that.showName,_that.status,_that.method,_that.origin,_that.donatedAt,_that.createdAt,_that.amountCents,_that.itemName,_that.quantity,_that.message,_that.confirmedAt,_that.receiptName);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -217,10 +220,10 @@ return $default(_that.id,_that.type,_that.donorName,_that.phone,_that.showName,_
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  DonationType type,  String donorName,  String phone,  bool showName,  DonationStatus status,  String method,  DonationOrigin origin,  DateTime donatedAt,  DateTime createdAt,  int? amountCents,  String? itemName,  String? quantity,  String? message,  DateTime? confirmedAt)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  DonationType type,  String donorName,  String phone,  bool showName,  DonationStatus status,  String method,  DonationOrigin origin,  DateTime donatedAt,  DateTime createdAt,  int? amountCents,  String? itemName,  String? quantity,  String? message,  DateTime? confirmedAt,  String? receiptName)?  $default,) {final _that = this;
 switch (_that) {
 case _Donation() when $default != null:
-return $default(_that.id,_that.type,_that.donorName,_that.phone,_that.showName,_that.status,_that.method,_that.origin,_that.donatedAt,_that.createdAt,_that.amountCents,_that.itemName,_that.quantity,_that.message,_that.confirmedAt);case _:
+return $default(_that.id,_that.type,_that.donorName,_that.phone,_that.showName,_that.status,_that.method,_that.origin,_that.donatedAt,_that.createdAt,_that.amountCents,_that.itemName,_that.quantity,_that.message,_that.confirmedAt,_that.receiptName);case _:
   return null;
 
 }
@@ -232,7 +235,7 @@ return $default(_that.id,_that.type,_that.donorName,_that.phone,_that.showName,_
 
 
 class _Donation extends Donation {
-  const _Donation({required this.id, required this.type, required this.donorName, required this.phone, required this.showName, required this.status, required this.method, required this.origin, required this.donatedAt, required this.createdAt, this.amountCents, this.itemName, this.quantity, this.message, this.confirmedAt}): super._();
+  const _Donation({required this.id, required this.type, required this.donorName, required this.phone, required this.showName, required this.status, required this.method, required this.origin, required this.donatedAt, required this.createdAt, this.amountCents, this.itemName, this.quantity, this.message, this.confirmedAt, this.receiptName}): super._();
   
 
 @override final  String id;
@@ -256,6 +259,9 @@ class _Donation extends Donation {
 @override final  String? message;
 /// Quando foi confirmada (só confirmadas).
 @override final  DateTime? confirmedAt;
+/// Nome do arquivo do comprovante (só financeira; os bytes ficam em
+/// documento à parte, ADR 0012).
+@override final  String? receiptName;
 
 /// Create a copy of Donation
 /// with the given fields replaced by the non-null parameter values.
@@ -267,18 +273,18 @@ _$DonationCopyWith<_Donation> get copyWith => __$DonationCopyWithImpl<_Donation>
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Donation&&(identical(other.id, id) || other.id == id)&&(identical(other.type, type) || other.type == type)&&(identical(other.donorName, donorName) || other.donorName == donorName)&&(identical(other.phone, phone) || other.phone == phone)&&(identical(other.showName, showName) || other.showName == showName)&&(identical(other.status, status) || other.status == status)&&(identical(other.method, method) || other.method == method)&&(identical(other.origin, origin) || other.origin == origin)&&(identical(other.donatedAt, donatedAt) || other.donatedAt == donatedAt)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.amountCents, amountCents) || other.amountCents == amountCents)&&(identical(other.itemName, itemName) || other.itemName == itemName)&&(identical(other.quantity, quantity) || other.quantity == quantity)&&(identical(other.message, message) || other.message == message)&&(identical(other.confirmedAt, confirmedAt) || other.confirmedAt == confirmedAt));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Donation&&(identical(other.id, id) || other.id == id)&&(identical(other.type, type) || other.type == type)&&(identical(other.donorName, donorName) || other.donorName == donorName)&&(identical(other.phone, phone) || other.phone == phone)&&(identical(other.showName, showName) || other.showName == showName)&&(identical(other.status, status) || other.status == status)&&(identical(other.method, method) || other.method == method)&&(identical(other.origin, origin) || other.origin == origin)&&(identical(other.donatedAt, donatedAt) || other.donatedAt == donatedAt)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.amountCents, amountCents) || other.amountCents == amountCents)&&(identical(other.itemName, itemName) || other.itemName == itemName)&&(identical(other.quantity, quantity) || other.quantity == quantity)&&(identical(other.message, message) || other.message == message)&&(identical(other.confirmedAt, confirmedAt) || other.confirmedAt == confirmedAt)&&(identical(other.receiptName, receiptName) || other.receiptName == receiptName));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,id,type,donorName,phone,showName,status,method,origin,donatedAt,createdAt,amountCents,itemName,quantity,message,confirmedAt);
+    return Object.hash(runtimeType,id,type,donorName,phone,showName,status,method,origin,donatedAt,createdAt,amountCents,itemName,quantity,message,confirmedAt,receiptName);
 }
 
 @override
 String toString() {
-    return 'Donation(id: $id, type: $type, donorName: $donorName, phone: $phone, showName: $showName, status: $status, method: $method, origin: $origin, donatedAt: $donatedAt, createdAt: $createdAt, amountCents: $amountCents, itemName: $itemName, quantity: $quantity, message: $message, confirmedAt: $confirmedAt)';
+    return 'Donation(id: $id, type: $type, donorName: $donorName, phone: $phone, showName: $showName, status: $status, method: $method, origin: $origin, donatedAt: $donatedAt, createdAt: $createdAt, amountCents: $amountCents, itemName: $itemName, quantity: $quantity, message: $message, confirmedAt: $confirmedAt, receiptName: $receiptName)';
 }
 
 
@@ -289,7 +295,7 @@ abstract mixin class _$DonationCopyWith<$Res> implements $DonationCopyWith<$Res>
   factory _$DonationCopyWith(_Donation value, $Res Function(_Donation) _then) = __$DonationCopyWithImpl;
 @override @useResult
 $Res call({
- String id, DonationType type, String donorName, String phone, bool showName, DonationStatus status, String method, DonationOrigin origin, DateTime donatedAt, DateTime createdAt, int? amountCents, String? itemName, String? quantity, String? message, DateTime? confirmedAt
+ String id, DonationType type, String donorName, String phone, bool showName, DonationStatus status, String method, DonationOrigin origin, DateTime donatedAt, DateTime createdAt, int? amountCents, String? itemName, String? quantity, String? message, DateTime? confirmedAt, String? receiptName
 });
 
 
@@ -306,7 +312,7 @@ class __$DonationCopyWithImpl<$Res>
 
 /// Create a copy of Donation
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? type = null,Object? donorName = null,Object? phone = null,Object? showName = null,Object? status = null,Object? method = null,Object? origin = null,Object? donatedAt = null,Object? createdAt = null,Object? amountCents = freezed,Object? itemName = freezed,Object? quantity = freezed,Object? message = freezed,Object? confirmedAt = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? type = null,Object? donorName = null,Object? phone = null,Object? showName = null,Object? status = null,Object? method = null,Object? origin = null,Object? donatedAt = null,Object? createdAt = null,Object? amountCents = freezed,Object? itemName = freezed,Object? quantity = freezed,Object? message = freezed,Object? confirmedAt = freezed,Object? receiptName = freezed,}) {
   return _then(_Donation(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,type: null == type ? _self.type : type // ignore: cast_nullable_to_non_nullable
@@ -323,7 +329,8 @@ as int?,itemName: freezed == itemName ? _self.itemName : itemName // ignore: cas
 as String?,quantity: freezed == quantity ? _self.quantity : quantity // ignore: cast_nullable_to_non_nullable
 as String?,message: freezed == message ? _self.message : message // ignore: cast_nullable_to_non_nullable
 as String?,confirmedAt: freezed == confirmedAt ? _self.confirmedAt : confirmedAt // ignore: cast_nullable_to_non_nullable
-as DateTime?,
+as DateTime?,receiptName: freezed == receiptName ? _self.receiptName : receiptName // ignore: cast_nullable_to_non_nullable
+as String?,
   ));
 }
 
@@ -334,7 +341,8 @@ as DateTime?,
 mixin _$NewDonation {
 
  DonationType get type; String get donorName; String get phone; bool get showName; String get method; DonationOrigin get origin; DonationStatus get status;/// Data da doação (registro manual); no aviso público é a do servidor.
- DateTime? get donatedAt; int? get amountCents; String? get itemName; String? get quantity; String? get message;
+ DateTime? get donatedAt; int? get amountCents; String? get itemName; String? get quantity; String? get message;/// Comprovante (obrigatório na doação financeira, ADR 0012).
+ Receipt? get receipt;
 /// Create a copy of NewDonation
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -346,20 +354,20 @@ $NewDonationCopyWith<NewDonation> get copyWith => _$NewDonationCopyWithImpl<NewD
 @override
 bool operator ==(Object other) {
   final _this = this as NewDonation;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is NewDonation&&(identical(other.type, _this.type) || other.type == _this.type)&&(identical(other.donorName, _this.donorName) || other.donorName == _this.donorName)&&(identical(other.phone, _this.phone) || other.phone == _this.phone)&&(identical(other.showName, _this.showName) || other.showName == _this.showName)&&(identical(other.method, _this.method) || other.method == _this.method)&&(identical(other.origin, _this.origin) || other.origin == _this.origin)&&(identical(other.status, _this.status) || other.status == _this.status)&&(identical(other.donatedAt, _this.donatedAt) || other.donatedAt == _this.donatedAt)&&(identical(other.amountCents, _this.amountCents) || other.amountCents == _this.amountCents)&&(identical(other.itemName, _this.itemName) || other.itemName == _this.itemName)&&(identical(other.quantity, _this.quantity) || other.quantity == _this.quantity)&&(identical(other.message, _this.message) || other.message == _this.message));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is NewDonation&&(identical(other.type, _this.type) || other.type == _this.type)&&(identical(other.donorName, _this.donorName) || other.donorName == _this.donorName)&&(identical(other.phone, _this.phone) || other.phone == _this.phone)&&(identical(other.showName, _this.showName) || other.showName == _this.showName)&&(identical(other.method, _this.method) || other.method == _this.method)&&(identical(other.origin, _this.origin) || other.origin == _this.origin)&&(identical(other.status, _this.status) || other.status == _this.status)&&(identical(other.donatedAt, _this.donatedAt) || other.donatedAt == _this.donatedAt)&&(identical(other.amountCents, _this.amountCents) || other.amountCents == _this.amountCents)&&(identical(other.itemName, _this.itemName) || other.itemName == _this.itemName)&&(identical(other.quantity, _this.quantity) || other.quantity == _this.quantity)&&(identical(other.message, _this.message) || other.message == _this.message)&&(identical(other.receipt, _this.receipt) || other.receipt == _this.receipt));
 }
 
 
 @override
 int get hashCode {
   final _this = this as NewDonation;
-  return Object.hash(runtimeType,_this.type,_this.donorName,_this.phone,_this.showName,_this.method,_this.origin,_this.status,_this.donatedAt,_this.amountCents,_this.itemName,_this.quantity,_this.message);
+  return Object.hash(runtimeType,_this.type,_this.donorName,_this.phone,_this.showName,_this.method,_this.origin,_this.status,_this.donatedAt,_this.amountCents,_this.itemName,_this.quantity,_this.message,_this.receipt);
 }
 
 @override
 String toString() {
   final _this = this as NewDonation;
-  return 'NewDonation(type: ${_this.type}, donorName: ${_this.donorName}, phone: ${_this.phone}, showName: ${_this.showName}, method: ${_this.method}, origin: ${_this.origin}, status: ${_this.status}, donatedAt: ${_this.donatedAt}, amountCents: ${_this.amountCents}, itemName: ${_this.itemName}, quantity: ${_this.quantity}, message: ${_this.message})';
+  return 'NewDonation(type: ${_this.type}, donorName: ${_this.donorName}, phone: ${_this.phone}, showName: ${_this.showName}, method: ${_this.method}, origin: ${_this.origin}, status: ${_this.status}, donatedAt: ${_this.donatedAt}, amountCents: ${_this.amountCents}, itemName: ${_this.itemName}, quantity: ${_this.quantity}, message: ${_this.message}, receipt: ${_this.receipt})';
 }
 
 
@@ -370,11 +378,11 @@ abstract mixin class $NewDonationCopyWith<$Res>  {
   factory $NewDonationCopyWith(NewDonation value, $Res Function(NewDonation) _then) = _$NewDonationCopyWithImpl;
 @useResult
 $Res call({
- DonationType type, String donorName, String phone, bool showName, String method, DonationOrigin origin, DonationStatus status, DateTime? donatedAt, int? amountCents, String? itemName, String? quantity, String? message
+ DonationType type, String donorName, String phone, bool showName, String method, DonationOrigin origin, DonationStatus status, DateTime? donatedAt, int? amountCents, String? itemName, String? quantity, String? message, Receipt? receipt
 });
 
 
-
+$ReceiptCopyWith<$Res>? get receipt;
 
 }
 /// @nodoc
@@ -387,7 +395,7 @@ class _$NewDonationCopyWithImpl<$Res>
 
 /// Create a copy of NewDonation
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? type = null,Object? donorName = null,Object? phone = null,Object? showName = null,Object? method = null,Object? origin = null,Object? status = null,Object? donatedAt = freezed,Object? amountCents = freezed,Object? itemName = freezed,Object? quantity = freezed,Object? message = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? type = null,Object? donorName = null,Object? phone = null,Object? showName = null,Object? method = null,Object? origin = null,Object? status = null,Object? donatedAt = freezed,Object? amountCents = freezed,Object? itemName = freezed,Object? quantity = freezed,Object? message = freezed,Object? receipt = freezed,}) {
   return _then(NewDonation(
 type: null == type ? _self.type : type // ignore: cast_nullable_to_non_nullable
 as DonationType,donorName: null == donorName ? _self.donorName : donorName // ignore: cast_nullable_to_non_nullable
@@ -401,10 +409,23 @@ as DateTime?,amountCents: freezed == amountCents ? _self.amountCents : amountCen
 as int?,itemName: freezed == itemName ? _self.itemName : itemName // ignore: cast_nullable_to_non_nullable
 as String?,quantity: freezed == quantity ? _self.quantity : quantity // ignore: cast_nullable_to_non_nullable
 as String?,message: freezed == message ? _self.message : message // ignore: cast_nullable_to_non_nullable
-as String?,
+as String?,receipt: freezed == receipt ? _self.receipt : receipt // ignore: cast_nullable_to_non_nullable
+as Receipt?,
   ));
 }
+/// Create a copy of NewDonation
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$ReceiptCopyWith<$Res>? get receipt {
+    if (_self.receipt == null) {
+    return null;
+  }
 
+  return $ReceiptCopyWith<$Res>(_self.receipt!, (value) {
+    return _then(_self.copyWith(receipt: value));
+  });
+}
 }
 
 
@@ -486,10 +507,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( DonationType type,  String donorName,  String phone,  bool showName,  String method,  DonationOrigin origin,  DonationStatus status,  DateTime? donatedAt,  int? amountCents,  String? itemName,  String? quantity,  String? message)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( DonationType type,  String donorName,  String phone,  bool showName,  String method,  DonationOrigin origin,  DonationStatus status,  DateTime? donatedAt,  int? amountCents,  String? itemName,  String? quantity,  String? message,  Receipt? receipt)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _NewDonation() when $default != null:
-return $default(_that.type,_that.donorName,_that.phone,_that.showName,_that.method,_that.origin,_that.status,_that.donatedAt,_that.amountCents,_that.itemName,_that.quantity,_that.message);case _:
+return $default(_that.type,_that.donorName,_that.phone,_that.showName,_that.method,_that.origin,_that.status,_that.donatedAt,_that.amountCents,_that.itemName,_that.quantity,_that.message,_that.receipt);case _:
   return orElse();
 
 }
@@ -507,10 +528,10 @@ return $default(_that.type,_that.donorName,_that.phone,_that.showName,_that.meth
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( DonationType type,  String donorName,  String phone,  bool showName,  String method,  DonationOrigin origin,  DonationStatus status,  DateTime? donatedAt,  int? amountCents,  String? itemName,  String? quantity,  String? message)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( DonationType type,  String donorName,  String phone,  bool showName,  String method,  DonationOrigin origin,  DonationStatus status,  DateTime? donatedAt,  int? amountCents,  String? itemName,  String? quantity,  String? message,  Receipt? receipt)  $default,) {final _that = this;
 switch (_that) {
 case _NewDonation():
-return $default(_that.type,_that.donorName,_that.phone,_that.showName,_that.method,_that.origin,_that.status,_that.donatedAt,_that.amountCents,_that.itemName,_that.quantity,_that.message);case _:
+return $default(_that.type,_that.donorName,_that.phone,_that.showName,_that.method,_that.origin,_that.status,_that.donatedAt,_that.amountCents,_that.itemName,_that.quantity,_that.message,_that.receipt);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -527,10 +548,10 @@ return $default(_that.type,_that.donorName,_that.phone,_that.showName,_that.meth
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( DonationType type,  String donorName,  String phone,  bool showName,  String method,  DonationOrigin origin,  DonationStatus status,  DateTime? donatedAt,  int? amountCents,  String? itemName,  String? quantity,  String? message)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( DonationType type,  String donorName,  String phone,  bool showName,  String method,  DonationOrigin origin,  DonationStatus status,  DateTime? donatedAt,  int? amountCents,  String? itemName,  String? quantity,  String? message,  Receipt? receipt)?  $default,) {final _that = this;
 switch (_that) {
 case _NewDonation() when $default != null:
-return $default(_that.type,_that.donorName,_that.phone,_that.showName,_that.method,_that.origin,_that.status,_that.donatedAt,_that.amountCents,_that.itemName,_that.quantity,_that.message);case _:
+return $default(_that.type,_that.donorName,_that.phone,_that.showName,_that.method,_that.origin,_that.status,_that.donatedAt,_that.amountCents,_that.itemName,_that.quantity,_that.message,_that.receipt);case _:
   return null;
 
 }
@@ -542,7 +563,7 @@ return $default(_that.type,_that.donorName,_that.phone,_that.showName,_that.meth
 
 
 class _NewDonation extends NewDonation {
-  const _NewDonation({required this.type, required this.donorName, required this.phone, required this.showName, required this.method, required this.origin, this.status = DonationStatus.pending, this.donatedAt, this.amountCents, this.itemName, this.quantity, this.message}): super._();
+  const _NewDonation({required this.type, required this.donorName, required this.phone, required this.showName, required this.method, required this.origin, this.status = DonationStatus.pending, this.donatedAt, this.amountCents, this.itemName, this.quantity, this.message, this.receipt}): super._();
   
 
 @override final  DonationType type;
@@ -558,6 +579,8 @@ class _NewDonation extends NewDonation {
 @override final  String? itemName;
 @override final  String? quantity;
 @override final  String? message;
+/// Comprovante (obrigatório na doação financeira, ADR 0012).
+@override final  Receipt? receipt;
 
 /// Create a copy of NewDonation
 /// with the given fields replaced by the non-null parameter values.
@@ -569,18 +592,18 @@ _$NewDonationCopyWith<_NewDonation> get copyWith => __$NewDonationCopyWithImpl<_
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _NewDonation&&(identical(other.type, type) || other.type == type)&&(identical(other.donorName, donorName) || other.donorName == donorName)&&(identical(other.phone, phone) || other.phone == phone)&&(identical(other.showName, showName) || other.showName == showName)&&(identical(other.method, method) || other.method == method)&&(identical(other.origin, origin) || other.origin == origin)&&(identical(other.status, status) || other.status == status)&&(identical(other.donatedAt, donatedAt) || other.donatedAt == donatedAt)&&(identical(other.amountCents, amountCents) || other.amountCents == amountCents)&&(identical(other.itemName, itemName) || other.itemName == itemName)&&(identical(other.quantity, quantity) || other.quantity == quantity)&&(identical(other.message, message) || other.message == message));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _NewDonation&&(identical(other.type, type) || other.type == type)&&(identical(other.donorName, donorName) || other.donorName == donorName)&&(identical(other.phone, phone) || other.phone == phone)&&(identical(other.showName, showName) || other.showName == showName)&&(identical(other.method, method) || other.method == method)&&(identical(other.origin, origin) || other.origin == origin)&&(identical(other.status, status) || other.status == status)&&(identical(other.donatedAt, donatedAt) || other.donatedAt == donatedAt)&&(identical(other.amountCents, amountCents) || other.amountCents == amountCents)&&(identical(other.itemName, itemName) || other.itemName == itemName)&&(identical(other.quantity, quantity) || other.quantity == quantity)&&(identical(other.message, message) || other.message == message)&&(identical(other.receipt, receipt) || other.receipt == receipt));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,type,donorName,phone,showName,method,origin,status,donatedAt,amountCents,itemName,quantity,message);
+    return Object.hash(runtimeType,type,donorName,phone,showName,method,origin,status,donatedAt,amountCents,itemName,quantity,message,receipt);
 }
 
 @override
 String toString() {
-    return 'NewDonation(type: $type, donorName: $donorName, phone: $phone, showName: $showName, method: $method, origin: $origin, status: $status, donatedAt: $donatedAt, amountCents: $amountCents, itemName: $itemName, quantity: $quantity, message: $message)';
+    return 'NewDonation(type: $type, donorName: $donorName, phone: $phone, showName: $showName, method: $method, origin: $origin, status: $status, donatedAt: $donatedAt, amountCents: $amountCents, itemName: $itemName, quantity: $quantity, message: $message, receipt: $receipt)';
 }
 
 
@@ -591,11 +614,11 @@ abstract mixin class _$NewDonationCopyWith<$Res> implements $NewDonationCopyWith
   factory _$NewDonationCopyWith(_NewDonation value, $Res Function(_NewDonation) _then) = __$NewDonationCopyWithImpl;
 @override @useResult
 $Res call({
- DonationType type, String donorName, String phone, bool showName, String method, DonationOrigin origin, DonationStatus status, DateTime? donatedAt, int? amountCents, String? itemName, String? quantity, String? message
+ DonationType type, String donorName, String phone, bool showName, String method, DonationOrigin origin, DonationStatus status, DateTime? donatedAt, int? amountCents, String? itemName, String? quantity, String? message, Receipt? receipt
 });
 
 
-
+@override $ReceiptCopyWith<$Res>? get receipt;
 
 }
 /// @nodoc
@@ -608,7 +631,7 @@ class __$NewDonationCopyWithImpl<$Res>
 
 /// Create a copy of NewDonation
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? type = null,Object? donorName = null,Object? phone = null,Object? showName = null,Object? method = null,Object? origin = null,Object? status = null,Object? donatedAt = freezed,Object? amountCents = freezed,Object? itemName = freezed,Object? quantity = freezed,Object? message = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? type = null,Object? donorName = null,Object? phone = null,Object? showName = null,Object? method = null,Object? origin = null,Object? status = null,Object? donatedAt = freezed,Object? amountCents = freezed,Object? itemName = freezed,Object? quantity = freezed,Object? message = freezed,Object? receipt = freezed,}) {
   return _then(_NewDonation(
 type: null == type ? _self.type : type // ignore: cast_nullable_to_non_nullable
 as DonationType,donorName: null == donorName ? _self.donorName : donorName // ignore: cast_nullable_to_non_nullable
@@ -622,11 +645,24 @@ as DateTime?,amountCents: freezed == amountCents ? _self.amountCents : amountCen
 as int?,itemName: freezed == itemName ? _self.itemName : itemName // ignore: cast_nullable_to_non_nullable
 as String?,quantity: freezed == quantity ? _self.quantity : quantity // ignore: cast_nullable_to_non_nullable
 as String?,message: freezed == message ? _self.message : message // ignore: cast_nullable_to_non_nullable
-as String?,
+as String?,receipt: freezed == receipt ? _self.receipt : receipt // ignore: cast_nullable_to_non_nullable
+as Receipt?,
   ));
 }
 
+/// Create a copy of NewDonation
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$ReceiptCopyWith<$Res>? get receipt {
+    if (_self.receipt == null) {
+    return null;
+  }
 
+  return $ReceiptCopyWith<$Res>(_self.receipt!, (value) {
+    return _then(_self.copyWith(receipt: value));
+  });
+}
 }
 
 // dart format on

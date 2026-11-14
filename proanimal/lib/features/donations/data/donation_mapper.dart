@@ -28,7 +28,10 @@ abstract final class DonationMapper {
           ? serverTime
           : Timestamp.fromDate(d.donatedAt!),
       'createdAt': serverTime,
-      if (d.type == DonationType.money) 'amountCents': d.amountCents,
+      if (d.type == DonationType.money) ...{
+        'amountCents': d.amountCents,
+        'receiptName': d.receipt?.name,
+      },
       if (d.type == DonationType.materials) ...{
         'itemName': d.itemName,
         'quantity': d.quantity,
@@ -59,6 +62,7 @@ abstract final class DonationMapper {
     quantity: data['quantity'] as String?,
     message: data['message'] as String?,
     confirmedAt: _date(data['confirmedAt']),
+    receiptName: data['receiptName'] as String?,
   );
 
   /// Campos que mudam com a situação: `confirmedAt` só nas confirmadas.

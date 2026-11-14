@@ -201,7 +201,7 @@ class FakePhotoCompressor extends PhotoCompressor {
   int calls = 0;
 
   @override
-  Future<Uint8List> compress(Uint8List input) async {
+  Future<Uint8List> compress(Uint8List input, {ImageTarget? target}) async {
     calls++;
     if (fail) throw const PhotoCompressionException('imagem inválida');
     return input;

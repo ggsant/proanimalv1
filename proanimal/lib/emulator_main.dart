@@ -9,6 +9,7 @@ import 'features/adoptions/data/firestore_adoption_repository.dart';
 import 'features/animals/data/firestore_animal_repository.dart';
 import 'features/donations/data/firestore_donation_catalog_repository.dart';
 import 'features/donations/data/firestore_donation_repository.dart';
+import 'features/finance/data/firestore_finance_repository.dart';
 import 'features/animals/data/photo_compressor_factory.dart';
 import 'features/auth/data/firebase_auth_repository.dart';
 import 'features/auth/state/auth_controller.dart';
@@ -45,6 +46,7 @@ Future<void> main() async {
       adoptionRepository: FirestoreAdoptionRepository(),
       donationRepository: FirestoreDonationRepository(),
       donationCatalogRepository: FirestoreDonationCatalogRepository(),
+      financeRepository: FirestoreFinanceRepository(),
       photoCompressor: createPhotoCompressor(),
     ),
   );

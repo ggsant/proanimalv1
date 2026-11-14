@@ -6,6 +6,8 @@ import '../models/donation_status.dart';
 import '../../../shared/app_clock.dart';
 import '../../../shared/formatters.dart';
 import '../../../shared/load_state.dart';
+import '../../finance/state/receipt_picker.dart';
+import '../../finance/state/receipt_processor.dart';
 import '../data/donation_repository.dart';
 import '../models/donation.dart';
 import '../models/donation_type.dart';
@@ -48,6 +50,8 @@ class _DonationsPageState extends State<DonationsPage> {
       builder: (_) => DonationFormDialog(
         controller: DonationFormController(
           context.read<DonationRepository>(),
+          receiptPicker: context.read<ReceiptPicker>(),
+          receiptProcessor: context.read<ReceiptProcessor>(),
           origin: DonationOrigin.manual,
           type: DonationType.money,
           paymentMethods: catalog.paymentMethods,

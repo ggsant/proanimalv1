@@ -8,12 +8,25 @@ import 'package:proanimal/features/donations/models/donation_need.dart';
 import 'package:proanimal/features/donations/models/donation_options.dart';
 import 'package:proanimal/features/donations/models/donation_status.dart';
 import 'package:proanimal/features/donations/models/donation_type.dart';
+import 'package:proanimal/features/finance/models/receipt.dart';
+
+import 'finance_fakes.dart';
 
 /// Doações em memória. Emite em tempo real, como o Firestore, e permite
 /// injetar falhas.
 class InMemoryDonationRepository implements DonationRepository {
-  InMemoryDonationRepository({DateTime Function()? clock})
-    : clock = clock ?? DateTime.now;
+  InMemoryDonationRepository({
+    DateTime Function()? clock,
+    InMemoryFinanceRepository? finance,
+  }) : clock = clock ?? DateTime.now,
+       finance = finance ?? InMemoryFinanceRepository() {
+    this.finance.onDonationLedgerDeleted = _ledgerDeleted;
+  }
+
+  /// Finanças ligadas às doações: confirmar cria a receita, desfazer a remove
+  /// (ADR 0012).
+  final InMemoryFinanceRepository finance;
+  final Map<String, Receipt> receipts = {};
 
   DateTime Function() clock;
   final Map<String, Donation> _donations = {};
@@ -58,9 +71,14 @@ class InMemoryDonationRepository implements DonationRepository {
       rejectNextSubmit = false;
       throw const DonationFailure(DonationFailureKind.notAccepted);
     }
+    // Como as regras: doação financeira só com comprovante.
+    if (donation.type == DonationType.money && donation.receipt == null) {
+      throw const DonationFailure(DonationFailureKind.notAccepted);
+    }
     submitted.add(donation);
     final now = clock();
     final id = 'd${++_sequence}';
+    if (donation.receipt != null) receipts[id] = donation.receipt!;
     _donations[id] = Donation(
       id: id,
       type: donation.type,
@@ -77,7 +95,12 @@ class InMemoryDonationRepository implements DonationRepository {
       quantity: donation.quantity,
       message: donation.message,
       confirmedAt: donation.status == DonationStatus.confirmed ? now : null,
+      receiptName: donation.receipt?.name,
     );
+    if (donation.type == DonationType.money &&
+        donation.status == DonationStatus.confirmed) {
+      _syncLedger(_donations[id]!);
+    }
     _changes.add(null);
   }
 
@@ -94,39 +117,79 @@ class InMemoryDonationRepository implements DonationRepository {
   }
 
   @override
-  Future<void> updateStatus(String id, DonationStatus status) async {
+  Future<void> updateStatus(Donation donation, DonationStatus status) async {
     if (failWrites) throw StateError('falha ao gravar');
-    final d = _donations[id]!;
-    _donations[id] = Donation(
-      id: d.id,
-      type: d.type,
-      donorName: d.donorName,
-      phone: d.phone,
-      showName: d.showName,
+    final d = _donations[donation.id]!;
+    final wasConfirmed = d.status == DonationStatus.confirmed;
+    if (d.isMoney && status == DonationStatus.confirmed && !wasConfirmed) {
+      if (receipts[d.id] == null) {
+        throw const DonationFailure(DonationFailureKind.missingReceipt);
+      }
+    }
+    final updated = d.copyWith(
       status: status,
-      method: d.method,
-      origin: d.origin,
-      donatedAt: d.donatedAt,
-      createdAt: d.createdAt,
-      amountCents: d.amountCents,
-      itemName: d.itemName,
-      quantity: d.quantity,
-      message: d.message,
       confirmedAt: status == DonationStatus.confirmed ? clock() : null,
     );
+    _donations[d.id] = updated;
+    if (d.isMoney) {
+      if (status == DonationStatus.confirmed && !wasConfirmed) {
+        _syncLedger(updated);
+      } else if (wasConfirmed && status != DonationStatus.confirmed) {
+        finance.removeByDonation(d.id);
+      }
+    }
     _changes.add(null);
   }
 
   @override
-  Future<void> delete(String id) async {
+  Future<void> delete(Donation donation) async {
     if (failWrites) throw StateError('falha ao apagar');
-    _donations.remove(id);
+    final d = _donations.remove(donation.id);
+    receipts.remove(donation.id);
+    if (d != null && d.isMoney && d.status == DonationStatus.confirmed) {
+      finance.removeByDonation(d.id);
+    }
     _changes.add(null);
   }
 
-  /// Coloca uma doação direto (monta cenários da gestão).
-  Donation seed(Donation donation) {
+  @override
+  Future<Receipt?> receipt(String donationId) async => receipts[donationId];
+
+  void _syncLedger(Donation d) {
+    finance.syncFromDonation(
+      id: d.id,
+      donorName: d.donorName,
+      showName: d.showName,
+      amountCents: d.amountCents ?? 0,
+      date: d.origin == DonationOrigin.manual ? d.donatedAt : clock(),
+      receipt: receipts[d.id]!,
+    );
+  }
+
+  // Excluir a receita da doação a deixa Pendente (a doação continua).
+  void _ledgerDeleted(String donationId) {
+    final d = _donations[donationId];
+    if (d == null) return;
+    _donations[donationId] = d.copyWith(
+      status: DonationStatus.pending,
+      confirmedAt: null,
+    );
+    _changes.add(null);
+  }
+
+  /// Coloca uma doação direto (monta cenários da gestão). A financeira ganha
+  /// um comprovante (a menos que [withReceipt] seja falso); se já nasce
+  /// confirmada, a receita também é criada.
+  Donation seed(Donation donation, {bool withReceipt = true}) {
     _donations[donation.id] = donation;
+    if (donation.isMoney && withReceipt) {
+      receipts[donation.id] = fakeReceipt();
+    }
+    if (donation.isMoney &&
+        donation.status == DonationStatus.confirmed &&
+        receipts[donation.id] != null) {
+      _syncLedger(donation);
+    }
     _changes.add(null);
     return donation;
   }
@@ -148,6 +211,7 @@ Donation fakeDonation(
   String? quantity,
   String? message,
   DateTime? confirmedAt,
+  String? receiptName,
 }) => Donation(
   id: id,
   type: type,
@@ -167,6 +231,8 @@ Donation fakeDonation(
   message: message,
   confirmedAt:
       confirmedAt ?? (status == DonationStatus.confirmed ? donatedAt : null),
+  receiptName:
+      receiptName ?? (type == DonationType.money ? 'comprovante.pdf' : null),
 );
 
 /// Itens necessários e listas em memória.

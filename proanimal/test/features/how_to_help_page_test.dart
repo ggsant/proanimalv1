@@ -178,6 +178,7 @@ void main() {
         tester,
         find.text('Autorizo divulgar meu nome na prestação de contas'),
       );
+      await tapVisible(tester, find.text('Escolher arquivo'));
       tenSecondsLater();
       await tapVisible(tester, find.text('Enviar aviso'));
 
@@ -242,6 +243,7 @@ void main() {
       await openNotice(tester, amount: 'R\$ 25');
       await type(tester, 'Seu nome', 'Doador Teste');
       await type(tester, 'Telefone ou WhatsApp', '16900000000');
+      await tapVisible(tester, find.text('Escolher arquivo'));
       tenSecondsLater();
       await tapVisible(tester, find.text('Enviar aviso'));
       expect(find.textContaining('Seus dados continuam aqui'), findsOneWidget);
@@ -260,6 +262,7 @@ void main() {
       await openNotice(tester, amount: 'R\$ 25');
       await type(tester, 'Seu nome', 'Doador Teste');
       await type(tester, 'Telefone ou WhatsApp', '16900000000');
+      await tapVisible(tester, find.text('Escolher arquivo'));
       await tapVisible(tester, find.text('Enviar aviso')); // sem passar 3 s
       expect(repo.submitCalls, 0);
       expect(find.text('Avisar a equipe do Pix'), findsNothing);

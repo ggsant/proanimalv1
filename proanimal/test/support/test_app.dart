@@ -15,6 +15,7 @@ import 'package:proanimal/shared/app_clock.dart';
 import 'package:proanimal/features/auth/state/auth_controller.dart';
 
 import 'donation_fakes.dart';
+import 'finance_fakes.dart';
 import 'fakes.dart';
 
 export 'fakes.dart';
@@ -92,6 +93,9 @@ class TestEnv {
     required this.adoptions,
     required this.donations,
     required this.donationCatalog,
+    required this.finance,
+    required this.receiptPicker,
+    required this.receiptOpener,
     required this.authRepository,
     required this.auth,
     required this.picker,
@@ -102,6 +106,9 @@ class TestEnv {
   final InMemoryAdoptionRepository adoptions;
   final InMemoryDonationRepository donations;
   final InMemoryDonationCatalogRepository donationCatalog;
+  final InMemoryFinanceRepository finance;
+  final FakeReceiptPicker receiptPicker;
+  final FakeReceiptOpener receiptOpener;
   final FakeAuthRepository authRepository;
   final AuthController auth;
   final FakePhotoPicker picker;
@@ -119,6 +126,9 @@ Future<TestEnv> pumpApp(
   InMemoryAdoptionRepository? adoptions,
   InMemoryDonationRepository? donations,
   InMemoryDonationCatalogRepository? donationCatalog,
+  InMemoryFinanceRepository? finance,
+  FakeReceiptPicker? receiptPicker,
+  FakeReceiptOpener? receiptOpener,
   AppClock? clock,
   FakePhotoPicker? picker,
   FakePhotoCompressor? compressor,
@@ -130,7 +140,12 @@ Future<TestEnv> pumpApp(
 
   final repo = animals ?? InMemoryAnimalRepository();
   final adoptionRepo = adoptions ?? InMemoryAdoptionRepository();
-  final donationRepo = donations ?? InMemoryDonationRepository();
+  final donationRepo =
+      donations ?? InMemoryDonationRepository(finance: finance);
+  final financeRepo = finance ?? donationRepo.finance;
+  final receiptPk =
+      receiptPicker ?? FakeReceiptPicker(fakeReceiptFile('comprovante.pdf'));
+  final receiptOp = receiptOpener ?? FakeReceiptOpener();
   final catalogRepo = donationCatalog ?? InMemoryDonationCatalogRepository();
   final authRepo = FakeAuthRepository(signedIn: signedIn ? adminUser : null);
   final auth = AuthController(authRepo);
@@ -146,9 +161,12 @@ Future<TestEnv> pumpApp(
       adoptionRepository: adoptionRepo,
       donationRepository: donationRepo,
       donationCatalogRepository: catalogRepo,
+      financeRepository: financeRepo,
       clock: clock ?? const AppClock(),
       photoCompressor: cp,
       photoPicker: pk,
+      receiptPicker: receiptPk,
+      receiptOpener: receiptOp,
       initialLocation: location,
     ),
   );
@@ -162,6 +180,9 @@ Future<TestEnv> pumpApp(
     adoptions: adoptionRepo,
     donations: donationRepo,
     donationCatalog: catalogRepo,
+    finance: financeRepo,
+    receiptPicker: receiptPk,
+    receiptOpener: receiptOp,
     authRepository: authRepo,
     auth: auth,
     picker: pk,

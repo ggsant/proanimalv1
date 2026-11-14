@@ -20,6 +20,11 @@ import '../features/donations/pages/donations_page.dart';
 import '../features/donations/pages/how_to_help_page.dart';
 import '../features/donations/state/donation_catalog_controller.dart';
 import '../features/donations/state/donations_controller.dart';
+import '../features/finance/data/finance_repository.dart';
+import '../features/finance/pages/finance_page.dart';
+import '../features/finance/pages/public_ledger_page.dart';
+import '../features/finance/state/finance_controller.dart';
+import '../features/finance/state/public_ledger_controller.dart';
 import '../shared/app_clock.dart';
 import '../features/auth/pages/login_page.dart';
 import '../features/auth/state/auth_controller.dart';
@@ -41,6 +46,8 @@ import 'not_found_page.dart';
 /// | `/admin/animais/:id/editar`  | Edição                                |
 /// | `/admin/pedidos`             | Pedidos de adoção                     |
 /// | `/admin/doacoes`            | Doações                               |
+/// | `/admin/financas`          | Finanças (receitas e despesas)        |
+/// | `/prestacao-de-contas`     | Prestação de contas (público)         |
 GoRouter createRouter({
   required AuthController auth,
   required UnsavedChangesGuard guard,
@@ -101,6 +108,16 @@ GoRouter createRouter({
           child: const HowToHelpPage(),
         ),
       ),
+      GoRoute(
+        path: '/prestacao-de-contas',
+        builder: (context, state) => ChangeNotifierProvider(
+          create: (context) => PublicLedgerController(
+            context.read<FinanceRepository>(),
+            clock: context.read<AppClock>(),
+          )..start(),
+          child: const PublicLedgerPage(),
+        ),
+      ),
       GoRoute(path: '/entrar', builder: (context, state) => const LoginPage()),
       GoRoute(path: '/admin', redirect: (context, state) => '/admin/animais'),
       ShellRoute(
@@ -126,6 +143,12 @@ GoRouter createRouter({
                 context.read<DonationCatalogRepository>(),
               )..start(),
             ),
+            ChangeNotifierProvider(
+              create: (context) => FinanceController(
+                context.read<FinanceRepository>(),
+                clock: context.read<AppClock>(),
+              )..start(),
+            ),
           ],
           child: AdminShell(child: child),
         ),
@@ -141,6 +164,10 @@ GoRouter createRouter({
           GoRoute(
             path: '/admin/doacoes',
             builder: (context, state) => const DonationsPage(),
+          ),
+          GoRoute(
+            path: '/admin/financas',
+            builder: (context, state) => const FinancePage(),
           ),
           GoRoute(
             path: '/admin/animais/novo',

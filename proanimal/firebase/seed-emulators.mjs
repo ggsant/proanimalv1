@@ -29,6 +29,14 @@ const str = (stringValue) => ({ stringValue });
 const bool = (booleanValue) => ({ booleanValue });
 const int = (n) => ({ integerValue: String(n) });
 const time = (iso) => ({ timestampValue: new Date(iso).toISOString() });
+const bytes = (base64) => ({ bytesValue: base64 });
+
+/** PDF mínimo fictício (só os bytes de "%PDF-1.4"), usado como comprovante de exemplo. */
+const SAMPLE_PDF = 'JVBERi0xLjQKJSVFT0YK';
+
+async function putReceipt(path, name) {
+  await put(path, { bytes: bytes(SAMPLE_PDF), contentType: str('application/pdf'), name: str(name) });
+}
 
 /** Itens necessários (lista sugerida, ADR 0011) e doações de exemplo, tudo fictício. */
 export async function seedDonations() {
@@ -76,9 +84,52 @@ export async function seedDonations() {
     if (extra.quantity) fields.quantity = str(extra.quantity);
     if (extra.message) fields.message = str(extra.message);
     if (status === 'confirmed') fields.confirmedAt = time(when);
+    if (type === 'money') fields.receiptName = str('comprovante-pix.pdf');
     await put(`donations/seed-${id}`, fields);
+    if (type !== 'money') continue;
+    await putReceipt(`donationReceipts/seed-${id}`, 'comprovante-pix.pdf');
+    if (status !== 'confirmed') continue;
+    // Doação financeira confirmada: a receita nasce junto (ADR 0012).
+    const showName = extra.showName ?? true;
+    await put(`ledger/seed-${id}`, {
+      type: str('income'),
+      description: str(showName ? `Doação · ${name}` : 'Doação anônima'),
+      amountCents: int(extra.amountCents), category: str('donations'),
+      date: time(when), isPublic: bool(true), source: str('donation'),
+      receiptName: str('comprovante-pix.pdf'), receiptType: str('application/pdf'),
+      createdAt: time(when), updatedAt: time(when),
+    });
+    await put(`ledgerPrivate/seed-${id}`, {
+      donorName: str(name), showName: bool(showName), authorized: bool(showName),
+    });
+    await putReceipt(`ledgerReceipts/seed-${id}`, 'comprovante-pix.pdf');
   }
   console.log('Itens necessários e doações de exemplo criados (dados fictícios).');
+}
+
+/** Lançamentos manuais de exemplo (ADR 0012), tudo fictício. */
+export async function seedFinance() {
+  const day = 24 * 60 * 60 * 1000;
+  const start = Date.now();
+  const ago = (days) => new Date(start - days * day).toISOString();
+  const entries = [
+    ['l1', 'income', 'Bazar beneficente', 125000, 'events', 20, true],
+    ['l2', 'expense', 'Consultas e exames veterinários', 64000, 'vet', 7, true],
+    ['l3', 'expense', 'Ração (200 kg)', 89000, 'food', 11, true],
+    ['l4', 'expense', 'Mutirão de castração', 180000, 'vet', 26, false],
+    ['l5', 'expense', 'Aluguel do espaço', 70000, 'structure', 29, false],
+  ];
+  for (const [id, type, description, cents, category, daysAgo, isPublic] of entries) {
+    const when = ago(daysAgo);
+    await put(`ledger/seed-${id}`, {
+      type: str(type), description: str(description), amountCents: int(cents),
+      category: str(category), date: time(when), isPublic: bool(isPublic),
+      source: str('manual'), receiptName: str('nota-fiscal.pdf'),
+      receiptType: str('application/pdf'), createdAt: time(when), updatedAt: time(when),
+    });
+    await putReceipt(`ledgerReceipts/seed-${id}`, 'nota-fiscal.pdf');
+  }
+  console.log('Lançamentos de exemplo criados (dados fictícios).');
 }
 
 export async function seed() {
@@ -111,6 +162,7 @@ export async function seed() {
   );
   console.log(`Administrador de teste criado: ${TEST_ADMIN.email} / ${TEST_ADMIN.password}`);
   await seedDonations();
+  await seedFinance();
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {

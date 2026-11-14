@@ -53,6 +53,7 @@ void main() {
 
       await type(tester, 'Valor doado (R\$)', '12000');
       await type(tester, 'Nome do doador', 'Doador Manual');
+      await tapVisible(tester, find.text('Escolher arquivo'));
       await tapVisible(tester, find.text('Transferência'));
       await tapVisible(
         tester,

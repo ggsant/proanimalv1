@@ -7,6 +7,8 @@ import '../../../design_system/design_system.dart';
 import '../../../shared/app_clock.dart';
 import '../../../shared/formatters.dart';
 import '../../../shared/load_state.dart';
+import '../../finance/state/receipt_picker.dart';
+import '../../finance/state/receipt_processor.dart';
 import '../../home/public_page_scaffold.dart';
 import '../data/donation_repository.dart';
 import '../models/donation_limits.dart';
@@ -51,6 +53,8 @@ class _HowToHelpPageState extends State<HowToHelpPage> {
       builder: (_) => DonationFormDialog(
         controller: DonationFormController(
           context.read<DonationRepository>(),
+          receiptPicker: context.read<ReceiptPicker>(),
+          receiptProcessor: context.read<ReceiptProcessor>(),
           origin: DonationOrigin.public,
           type: DonationType.money,
           initialAmountCents: _otherAmount ? null : _amountCents,
@@ -73,6 +77,8 @@ class _HowToHelpPageState extends State<HowToHelpPage> {
       builder: (_) => DonationFormDialog(
         controller: DonationFormController(
           context.read<DonationRepository>(),
+          receiptPicker: context.read<ReceiptPicker>(),
+          receiptProcessor: context.read<ReceiptProcessor>(),
           origin: DonationOrigin.public,
           type: DonationType.materials,
           deliveryOptions: catalog.deliveryOptions,
@@ -290,12 +296,14 @@ class _MoneyCard extends StatelessWidget {
           onPressed: onNotice,
         ),
         const SizedBox(height: PaSpace.md),
-        Wrap(
-          spacing: PaSpace.sm,
-          children: [
-            Text('Ver como o dinheiro é usado', style: pa.text.bodySmall),
-            Text('Em breve', style: pa.text.caption),
-          ],
+        Align(
+          alignment: Alignment.centerLeft,
+          child: PaButton(
+            label: 'Ver como o dinheiro é usado',
+            variant: PaButtonVariant.tertiary,
+            dense: true,
+            onPressed: () => context.go('/prestacao-de-contas'),
+          ),
         ),
       ],
     );

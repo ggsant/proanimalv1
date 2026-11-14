@@ -15,6 +15,7 @@ Widget host(Widget child, {Size? size}) => MaterialApp(
 
 void main() {
   donationComponentsTests();
+  financeComponentsTests();
   group('PaPasswordField (CA-33)', () {
     testWidgets('esconde o texto, mostra e oculta pelo botão com tooltip', (
       tester,
@@ -347,6 +348,101 @@ void main() {
       await tester.sendKeyEvent(LogicalKeyboardKey.escape);
       await tester.pumpAndSettle();
       expect(find.text('conteúdo da folha'), findsNothing);
+    });
+  });
+}
+
+void financeComponentsTests() {
+  group('PaProportionBar e PaFileField (CA-32)', () {
+    testWidgets(
+      'PaProportionBar mostra o valor em texto e é lido como uma frase',
+      (tester) async {
+        final semantics = tester.ensureSemantics();
+        await tester.pumpWidget(
+          host(
+            const PaProportionBar(
+              label: 'Eventos',
+              valueText: 'R\$ 1.250 · 77%',
+              fraction: 0.77,
+            ),
+          ),
+        );
+        expect(find.text('Eventos'), findsOneWidget);
+        expect(find.text('R\$ 1.250 · 77%'), findsOneWidget);
+        expect(
+          find.bySemanticsLabel('Eventos: R\$ 1.250 · 77%'),
+          findsOneWidget,
+        );
+        semantics.dispose();
+      },
+    );
+
+    testWidgets('PaProportionBar limita a barra entre 0 e 100%', (
+      tester,
+    ) async {
+      for (final fraction in [-1.0, 0.0, 2.0]) {
+        await tester.pumpWidget(
+          host(PaProportionBar(label: 'x', valueText: 'y', fraction: fraction)),
+        );
+        expect(tester.takeException(), isNull);
+      }
+    });
+
+    testWidgets('PaFileField: sem arquivo, com arquivo, erro e processando', (
+      tester,
+    ) async {
+      var picked = 0;
+      var removed = 0;
+      Widget field({String? name, String? error, bool busy = false}) => host(
+        PaFileField(
+          label: 'Comprovante',
+          isRequired: true,
+          fileName: name,
+          errorText: error,
+          isProcessing: busy,
+          onPick: () => picked++,
+          onRemove: () => removed++,
+        ),
+      );
+
+      await tester.pumpWidget(field());
+      expect(find.text('Nenhum arquivo escolhido'), findsOneWidget);
+      await tester.tap(find.text('Escolher arquivo'));
+      expect(picked, 1);
+      expect(find.text('Remover'), findsNothing);
+
+      await tester.pumpWidget(field(name: 'nota.pdf'));
+      expect(find.text('nota.pdf'), findsOneWidget);
+      expect(find.text('Trocar arquivo'), findsOneWidget);
+      await tester.tap(find.text('Remover'));
+      expect(removed, 1);
+
+      await tester.pumpWidget(field(error: 'Anexe o comprovante.'));
+      expect(find.text('Anexe o comprovante.'), findsOneWidget);
+
+      await tester.pumpWidget(field(busy: true));
+      expect(find.text('Preparando o arquivo…'), findsOneWidget);
+      await tester.tap(find.text('Preparando…'), warnIfMissed: false);
+      expect(picked, 1); // processando ignora toques
+    });
+
+    testWidgets('PaFileField tem alvos de pelo menos 44 px', (tester) async {
+      await tester.pumpWidget(
+        host(
+          PaFileField(
+            label: 'Comprovante',
+            fileName: 'nota.pdf',
+            onPick: () {},
+            onRemove: () {},
+          ),
+        ),
+      );
+      for (final label in ['Trocar arquivo', 'Remover']) {
+        final size = tester.getSize(
+          find.ancestor(of: find.text(label), matching: find.byType(PaButton)),
+        );
+        expect(size.height, greaterThanOrEqualTo(44), reason: label);
+      }
     });
   });
 }

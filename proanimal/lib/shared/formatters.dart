@@ -50,6 +50,11 @@ String formatShortDate(DateTime date, {required DateTime now}) {
   return date.year == now.year ? base : '$base de ${date.year}';
 }
 
+/// Data por extenso curta, sempre com o ano: "09 de nov de 2026".
+String formatLongDate(DateTime date) =>
+    '${date.day.toString().padLeft(2, '0')} de ${_months[date.month - 1]} '
+    'de ${date.year}';
+
 /// Data completa "10/11/2026".
 String formatFullDate(DateTime date) =>
     '${date.day.toString().padLeft(2, '0')}/'

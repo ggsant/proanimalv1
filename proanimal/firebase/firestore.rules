@@ -10,6 +10,8 @@ rules_version = '2';
 //    administradores leem e alteram. donationNeeds e donationOptions/main:
 //    itens necessários e listas de meios/formas, de leitura pública
 //    (ADR 0011).
+//  - ledger, ledgerPrivate, ledgerReceipts: finanças e prestação de contas;
+//    donationReceipts: comprovante do doador (ADR 0012).
 // Tudo o que não está listado aqui é negado.
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -198,12 +200,28 @@ service cloud.firestore {
         && request.resource.data.count <= 3;
     }
 
-    // ---- Doações (ADR 0011) ------------------------------------------------
+    // ---- Doações (ADR 0011 e 0012) -----------------------------------------
+    function ledgerPath(id) {
+      return /databases/$(database)/documents/ledger/$(id);
+    }
+    function ledgerPrivatePath(id) {
+      return /databases/$(database)/documents/ledgerPrivate/$(id);
+    }
+    function ledgerReceiptPath(id) {
+      return /databases/$(database)/documents/ledgerReceipts/$(id);
+    }
+    function donationPath(id) {
+      return /databases/$(database)/documents/donations/$(id);
+    }
+    function donationReceiptPath(id) {
+      return /databases/$(database)/documents/donationReceipts/$(id);
+    }
+
     function donationKeys(d) {
       return d.type == 'money'
         ? ['type', 'donorName', 'phone', 'showName', 'status', 'method',
            'message', 'donatedAt', 'createdAt', 'confirmedAt', 'origin',
-           'amountCents']
+           'amountCents', 'receiptName']
         : ['type', 'donorName', 'phone', 'showName', 'status', 'method',
            'message', 'donatedAt', 'createdAt', 'confirmedAt', 'origin',
            'itemName', 'quantity'];
@@ -212,23 +230,28 @@ service cloud.firestore {
     function donationRequired(d) {
       return d.type == 'money'
         ? d.keys().hasAll(['type', 'donorName', 'phone', 'showName', 'status',
-            'method', 'donatedAt', 'createdAt', 'origin', 'amountCents'])
+            'method', 'donatedAt', 'createdAt', 'origin', 'amountCents',
+            'receiptName'])
         : d.keys().hasAll(['type', 'donorName', 'phone', 'showName', 'status',
             'method', 'donatedAt', 'createdAt', 'origin', 'itemName',
             'quantity']);
     }
 
-    function donationTypeOk(d) {
+    // Doação financeira: valor e comprovante gravado junto (ADR 0012).
+    function donationTypeOk(id, d) {
       return d.type == 'money'
         ? (d.amountCents is int && d.amountCents >= 100
-            && d.amountCents <= 10000000)
+            && d.amountCents <= 10000000
+            && strOk(d.receiptName, 120)
+            && existsAfter(donationReceiptPath(id))
+            && getAfter(donationReceiptPath(id)).data.name == d.receiptName)
         : (strOk(d.get('itemName', null), 100)
             && strOk(d.get('quantity', null), 200));
     }
 
     // Campos comuns. O telefone é obrigatório no aviso público; no registro
     // manual pode ficar vazio.
-    function donationCommonOk(d, phoneRequired) {
+    function donationCommonOk(id, d, phoneRequired) {
       return d.get('type', null) in ['money', 'materials']
         && d.keys().hasOnly(donationKeys(d))
         && donationRequired(d)
@@ -241,41 +264,202 @@ service cloud.firestore {
         && strOk(d.method, 60)
         && optStr(d.get('message', null), 500)
         && d.createdAt == request.time
-        && donationTypeOk(d);
+        && donationTypeOk(id, d);
     }
 
-    function validPublicDonation(d) {
-      return donationCommonOk(d, true)
+    function validPublicDonation(id, d) {
+      return donationCommonOk(id, d, true)
         && d.origin == 'public'
         && d.status == 'pending'
         && d.donatedAt == request.time
         && !('confirmedAt' in d);
     }
 
-    function validManualDonation(d) {
-      return donationCommonOk(d, false)
+    // Doação financeira confirmada <=> existe o lançamento de mesmo id, com o
+    // mesmo valor (ADR 0012).
+    function moneyLedgerOk(id, d, confirmed) {
+      return d.type != 'money'
+        || (confirmed
+            ? (existsAfter(ledgerPath(id))
+                && getAfter(ledgerPath(id)).data.amountCents == d.amountCents)
+            : !existsAfter(ledgerPath(id)));
+    }
+
+    function validManualDonation(id, d) {
+      return donationCommonOk(id, d, false)
         && d.origin == 'manual'
         && d.status in ['pending', 'confirmed', 'notReceived']
         && d.donatedAt is timestamp
         && (d.status == 'confirmed'
             ? d.get('confirmedAt', null) == request.time
-            : !('confirmedAt' in d));
+            : !('confirmedAt' in d))
+        && moneyLedgerOk(id, d, d.status == 'confirmed');
     }
 
     match /donations/{donationId} {
       allow read: if isAdmin();
-      allow create: if validPublicDonation(request.resource.data)
-        || (isAdmin() && validManualDonation(request.resource.data));
+      allow create: if (validPublicDonation(donationId, request.resource.data)
+            && moneyLedgerOk(donationId, request.resource.data, false))
+        || (isAdmin() && validManualDonation(donationId, request.resource.data));
 
-      // O administrador só muda a situação (e a data da confirmação).
+      // O administrador só muda a situação (e a data da confirmação); numa
+      // doação financeira, a receita muda junto (ADR 0012).
       allow update: if isAdmin()
         && request.resource.data.diff(resource.data).affectedKeys()
             .hasOnly(['status', 'confirmedAt'])
         && request.resource.data.status in ['pending', 'confirmed', 'notReceived']
         && (request.resource.data.status == 'confirmed'
             ? request.resource.data.get('confirmedAt', null) == request.time
-            : !('confirmedAt' in request.resource.data));
+            : !('confirmedAt' in request.resource.data))
+        && moneyLedgerOk(donationId, request.resource.data,
+            request.resource.data.status == 'confirmed');
 
+      allow delete: if isAdmin() && moneyLedgerOk(donationId, resource.data, false);
+    }
+
+    // Comprovante enviado pelo doador: só administradores leem; o visitante
+    // grava junto do aviso (ADR 0012).
+    function receiptOk(d) {
+      return d.keys().hasOnly(['bytes', 'contentType', 'name'])
+        && d.keys().hasAll(['bytes', 'contentType', 'name'])
+        && d.bytes is bytes && d.bytes.size() > 0 && d.bytes.size() <= 700000
+        && d.contentType in ['application/pdf', 'image/jpeg', 'image/png',
+            'image/webp']
+        && strOk(d.name, 120);
+    }
+
+    match /donationReceipts/{donationId} {
+      allow read: if isAdmin();
+      allow create: if receiptOk(request.resource.data)
+        && !exists(donationPath(donationId))
+        && existsAfter(donationPath(donationId))
+        && getAfter(donationPath(donationId)).data.type == 'money'
+        && getAfter(donationPath(donationId)).data.get('receiptName', null)
+            == request.resource.data.name
+        && (getAfter(donationPath(donationId)).data.origin == 'public'
+            || isAdmin());
+      allow delete: if isAdmin();
+    }
+
+    // ---- Finanças (ADR 0012) -----------------------------------------------
+    // ledger: lançamento. Visitante lê só se isPublic; nada aqui é segredo.
+    function ledgerKeys() {
+      return ['type', 'description', 'amountCents', 'category', 'date',
+        'isPublic', 'source', 'receiptName', 'receiptType', 'createdAt',
+        'updatedAt'];
+    }
+
+    function ledgerFieldsOk(d) {
+      return d.keys().hasOnly(ledgerKeys())
+        && d.keys().hasAll(ledgerKeys())
+        && d.type in ['income', 'expense']
+        && d.description is string && d.description.size() >= 2
+        && d.description.size() <= 120
+        && d.amountCents is int && d.amountCents >= 1
+        && d.amountCents <= 100000000
+        && d.category in ['donations', 'events', 'vet', 'food', 'structure',
+            'other']
+        && d.date is timestamp
+        && d.isPublic is bool
+        && d.source in ['manual', 'donation']
+        && strOk(d.receiptName, 120)
+        && d.receiptType in ['application/pdf', 'image/jpeg', 'image/png',
+            'image/webp']
+        && d.updatedAt == request.time;
+    }
+
+    // O comprovante do lançamento tem de existir e combinar com o nome e o
+    // tipo gravados no lançamento.
+    function ledgerReceiptTied(id, d) {
+      return existsAfter(ledgerReceiptPath(id))
+        && getAfter(ledgerReceiptPath(id)).data.name == d.receiptName
+        && getAfter(ledgerReceiptPath(id)).data.contentType == d.receiptType;
+    }
+
+    // Texto público de uma receita de doação: o nome só aparece se o doador
+    // autorizou e a equipe não voltou a anônima.
+    function donationDescription(id) {
+      let p = getAfter(ledgerPrivatePath(id)).data;
+      return p.showName ? 'Doação · ' + p.donorName : 'Doação anônima';
+    }
+
+    function validDonationLedger(id, d) {
+      let donation = getAfter(donationPath(id)).data;
+      return d.type == 'income'
+        && d.category == 'donations'
+        && existsAfter(donationPath(id))
+        && donation.type == 'money'
+        && donation.status == 'confirmed'
+        && donation.amountCents == d.amountCents
+        && existsAfter(ledgerPrivatePath(id))
+        && d.description == donationDescription(id);
+    }
+
+    match /ledger/{entryId} {
+      allow read: if isAdmin() || resource.data.get('isPublic', false) == true;
+
+      allow create: if isAdmin()
+        && ledgerFieldsOk(request.resource.data)
+        && request.resource.data.createdAt == request.time
+        && ledgerReceiptTied(entryId, request.resource.data)
+        && (request.resource.data.source == 'donation'
+            ? validDonationLedger(entryId, request.resource.data)
+            : !existsAfter(ledgerPrivatePath(entryId)));
+
+      // A origem, a data de criação e (em receita de doação) o tipo, o valor,
+      // a data e a descrição fixa não mudam.
+      allow update: if isAdmin()
+        && ledgerFieldsOk(request.resource.data)
+        && request.resource.data.source == resource.data.source
+        && request.resource.data.createdAt == resource.data.createdAt
+        && ledgerReceiptTied(entryId, request.resource.data)
+        && (resource.data.source == 'donation'
+            ? (request.resource.data.diff(resource.data).affectedKeys()
+                .hasOnly(['category', 'isPublic', 'description',
+                  'receiptName', 'receiptType', 'updatedAt'])
+              && request.resource.data.description == donationDescription(entryId))
+            : true);
+
+      // Excluir o lançamento de uma doação só vale se a doação deixa de estar
+      // confirmada (ou é excluída) no mesmo lote.
+      allow delete: if isAdmin()
+        && !existsAfter(ledgerReceiptPath(entryId))
+        && (resource.data.source == 'donation'
+            ? (!existsAfter(donationPath(entryId))
+               || getAfter(donationPath(entryId)).data.status != 'confirmed')
+            : true);
+    }
+
+    // Dados internos da receita de doação (nome real do doador): só admin.
+    match /ledgerPrivate/{entryId} {
+      function privateOk(d) {
+        let donation = getAfter(donationPath(entryId)).data;
+        return d.keys().hasOnly(['donorName', 'showName', 'authorized'])
+          && d.keys().hasAll(['donorName', 'showName', 'authorized'])
+          && d.donorName == donation.donorName
+          && d.authorized == donation.showName
+          && d.showName is bool
+          && (d.showName == false || d.authorized == true);
+      }
+      allow read: if isAdmin();
+      allow create: if isAdmin()
+        && privateOk(request.resource.data)
+        && existsAfter(ledgerPath(entryId))
+        && getAfter(ledgerPath(entryId)).data.source == 'donation';
+      allow update: if isAdmin()
+        && privateOk(request.resource.data)
+        && existsAfter(ledgerPath(entryId));
+      allow delete: if isAdmin() && !existsAfter(ledgerPath(entryId));
+    }
+
+    // Comprovante do lançamento: o visitante só lê o de despesa pública.
+    match /ledgerReceipts/{entryId} {
+      allow read: if isAdmin()
+        || (get(ledgerPath(entryId)).data.get('isPublic', false) == true
+            && get(ledgerPath(entryId)).data.type == 'expense');
+      allow create, update: if isAdmin()
+        && receiptOk(request.resource.data)
+        && existsAfter(ledgerPath(entryId));
       allow delete: if isAdmin();
     }
 

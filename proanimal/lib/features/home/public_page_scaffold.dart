@@ -5,7 +5,7 @@ import '../../design_system/design_system.dart';
 import 'public_info.dart';
 
 /// Aba do cabeçalho público que a página atual representa.
-enum PublicTab { animals, howToHelp }
+enum PublicTab { animals, accountability, howToHelp }
 
 /// Estrutura das páginas públicas: cabeçalho com abas, conteúdo rolável e
 /// rodapé do grupo (colado ao fim da janela quando o conteúdo é curto).
@@ -35,6 +35,11 @@ class PublicPageScaffold extends StatelessWidget {
                 label: 'Animais',
                 selected: current == PublicTab.animals,
                 onPressed: () => context.go('/'),
+              ),
+              PaHeaderTab(
+                label: 'Prestação de contas',
+                selected: current == PublicTab.accountability,
+                onPressed: () => context.go('/prestacao-de-contas'),
               ),
               PaHeaderTab(
                 label: 'Como ajudar',
