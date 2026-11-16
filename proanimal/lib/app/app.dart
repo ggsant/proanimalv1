@@ -6,6 +6,8 @@ import 'package:provider/provider.dart';
 import '../design_system/design_system.dart';
 import '../features/adoptions/data/adoption_repository.dart';
 import '../features/animals/data/animal_repository.dart';
+import '../features/about/state/external_link_opener.dart';
+import '../features/about/state/external_link_opener_factory.dart';
 import '../features/donations/data/donation_catalog_repository.dart';
 import '../features/donations/data/donation_repository.dart';
 import '../features/finance/data/finance_repository.dart';
@@ -42,6 +44,7 @@ class ProAnimalApp extends StatefulWidget {
     this.photoPicker,
     this.receiptPicker,
     this.receiptOpener,
+    this.linkOpener,
     this.initialLocation = '/',
     this.clock = const AppClock(),
   });
@@ -57,6 +60,7 @@ class ProAnimalApp extends StatefulWidget {
   final PhotoPicker? photoPicker;
   final ReceiptPicker? receiptPicker;
   final ReceiptOpener? receiptOpener;
+  final ExternalLinkOpener? linkOpener;
   final String initialLocation;
 
   /// Relógio do app (os testes entregam um controlável).
@@ -72,6 +76,7 @@ class _ProAnimalAppState extends State<ProAnimalApp> {
   late final PhotoPicker _picker;
   late final ReceiptPicker _receiptPicker;
   late final ReceiptOpener _receiptOpener;
+  late final ExternalLinkOpener _linkOpener;
 
   @override
   void initState() {
@@ -80,6 +85,7 @@ class _ProAnimalAppState extends State<ProAnimalApp> {
     _picker = widget.photoPicker ?? const FilePickerPhotoPicker();
     _receiptPicker = widget.receiptPicker ?? const FilePickerReceiptPicker();
     _receiptOpener = widget.receiptOpener ?? createReceiptOpener();
+    _linkOpener = widget.linkOpener ?? createExternalLinkOpener();
     _router = createRouter(
       auth: widget.authController,
       guard: _guard,
@@ -113,6 +119,7 @@ class _ProAnimalAppState extends State<ProAnimalApp> {
         Provider<PhotoPicker>.value(value: _picker),
         Provider<ReceiptPicker>.value(value: _receiptPicker),
         Provider<ReceiptOpener>.value(value: _receiptOpener),
+        Provider<ExternalLinkOpener>.value(value: _linkOpener),
         Provider<ReceiptProcessor>.value(
           value: ReceiptProcessor(widget.photoCompressor),
         ),

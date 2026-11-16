@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../features/admin/admin_shell.dart';
+import '../features/about/pages/about_page.dart';
 import '../features/adoptions/data/adoption_repository.dart';
 import '../features/adoptions/pages/adoption_requests_page.dart';
 import '../features/adoptions/state/adoption_requests_controller.dart';
@@ -39,6 +40,7 @@ import 'not_found_page.dart';
 /// | `/`                          | Home com os animais publicados        |
 /// | `/animais/:id`               | Página de um animal publicado         |
 /// | `/como-ajudar`               | Como ajudar (doar dinheiro e materiais) |
+/// | `/sobre`                   | Sobre a ONG (público)                 |
 /// | `/entrar`                    | Login do administrador                |
 /// | `/admin`                     | Redireciona para `/admin/animais`     |
 /// | `/admin/animais`             | Lista de animais                      |
@@ -108,6 +110,7 @@ GoRouter createRouter({
           child: const HowToHelpPage(),
         ),
       ),
+      GoRoute(path: '/sobre', builder: (context, state) => const AboutPage()),
       GoRoute(
         path: '/prestacao-de-contas',
         builder: (context, state) => ChangeNotifierProvider(
