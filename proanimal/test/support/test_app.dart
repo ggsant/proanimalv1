@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:proanimal/app/app.dart';
 import 'package:proanimal/design_system/design_system.dart';
+import 'package:proanimal/features/about/state/external_link_opener.dart';
 import 'package:proanimal/features/animals/models/animal.dart';
 import 'package:proanimal/features/animals/models/animal_enums.dart';
 import 'package:proanimal/features/animals/models/animal_photo.dart';
@@ -19,6 +20,16 @@ import 'finance_fakes.dart';
 import 'fakes.dart';
 
 export 'fakes.dart';
+
+/// Abridor de links falso: só registra os endereços abertos.
+class FakeExternalLinkOpener extends ExternalLinkOpener {
+  FakeExternalLinkOpener();
+
+  final List<String> opened = [];
+
+  @override
+  void open(String url) => opened.add(url);
+}
 
 /// Tamanhos de tela usados na validação (largura × altura, em px lógicos).
 const phone = Size(360, 780);
@@ -96,6 +107,7 @@ class TestEnv {
     required this.finance,
     required this.receiptPicker,
     required this.receiptOpener,
+    required this.linkOpener,
     required this.authRepository,
     required this.auth,
     required this.picker,
@@ -109,6 +121,7 @@ class TestEnv {
   final InMemoryFinanceRepository finance;
   final FakeReceiptPicker receiptPicker;
   final FakeReceiptOpener receiptOpener;
+  final FakeExternalLinkOpener linkOpener;
   final FakeAuthRepository authRepository;
   final AuthController auth;
   final FakePhotoPicker picker;
@@ -129,6 +142,7 @@ Future<TestEnv> pumpApp(
   InMemoryFinanceRepository? finance,
   FakeReceiptPicker? receiptPicker,
   FakeReceiptOpener? receiptOpener,
+  FakeExternalLinkOpener? linkOpener,
   AppClock? clock,
   FakePhotoPicker? picker,
   FakePhotoCompressor? compressor,
@@ -146,6 +160,7 @@ Future<TestEnv> pumpApp(
   final receiptPk =
       receiptPicker ?? FakeReceiptPicker(fakeReceiptFile('comprovante.pdf'));
   final receiptOp = receiptOpener ?? FakeReceiptOpener();
+  final linkOp = linkOpener ?? FakeExternalLinkOpener();
   final catalogRepo = donationCatalog ?? InMemoryDonationCatalogRepository();
   final authRepo = FakeAuthRepository(signedIn: signedIn ? adminUser : null);
   final auth = AuthController(authRepo);
@@ -167,6 +182,7 @@ Future<TestEnv> pumpApp(
       photoPicker: pk,
       receiptPicker: receiptPk,
       receiptOpener: receiptOp,
+      linkOpener: linkOp,
       initialLocation: location,
     ),
   );
@@ -183,6 +199,7 @@ Future<TestEnv> pumpApp(
     finance: financeRepo,
     receiptPicker: receiptPk,
     receiptOpener: receiptOp,
+    linkOpener: linkOp,
     authRepository: authRepo,
     auth: auth,
     picker: pk,

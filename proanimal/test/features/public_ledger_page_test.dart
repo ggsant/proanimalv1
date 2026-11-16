@@ -32,7 +32,7 @@ void main() {
   }
 
   group('aba e rota (CA-21)', () {
-    testWidgets('abre sem login, com a aba destacada e "Sobre a ONG" intacta', (
+    testWidgets('abre sem login, com a aba destacada e "Sobre a ONG" ativa', (
       tester,
     ) async {
       await openPage(tester);
@@ -44,8 +44,8 @@ void main() {
         'Prestação de contas',
       );
       final about = header.tabs.singleWhere((t) => t.label == 'Sobre a ONG');
-      expect(about.hint, 'Em breve');
-      expect(about.onPressed, isNull);
+      expect(about.hint, isNull);
+      expect(about.onPressed, isNotNull);
     });
 
     testWidgets('a aba do cabeçalho leva à página', (tester) async {
