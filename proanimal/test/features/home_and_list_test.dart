@@ -23,7 +23,12 @@ void main() {
               publishedAt: now,
             ),
           );
-        await pumpApp(tester, signedIn: false, animals: repo);
+        await pumpApp(
+          tester,
+          signedIn: false,
+          location: '/animais',
+          animals: repo,
+        );
 
         expect(find.byType(AnimalCatalogCard), findsOneWidget);
         expect(find.text('Thor'), findsOneWidget);
@@ -47,7 +52,12 @@ void main() {
           ),
         )
         ..seed(completeAnimal('a2', name: 'Rascunho'));
-      await pumpApp(tester, signedIn: false, animals: repo);
+      await pumpApp(
+        tester,
+        signedIn: false,
+        location: '/animais',
+        animals: repo,
+      );
 
       expect(find.text('Publicado'), findsOneWidget);
       expect(find.text('Rascunho'), findsNothing);
@@ -71,7 +81,12 @@ void main() {
             publishedAt: now.subtract(const Duration(days: 1)),
           ),
         );
-      await pumpApp(tester, signedIn: false, animals: repo);
+      await pumpApp(
+        tester,
+        signedIn: false,
+        location: '/animais',
+        animals: repo,
+      );
 
       final recente = tester.getTopLeft(find.text('Recente'));
       final velho = tester.getTopLeft(find.text('Velho'));
@@ -98,7 +113,12 @@ void main() {
             publishedAt: now.subtract(const Duration(days: 45)),
           ),
         );
-      await pumpApp(tester, signedIn: false, animals: repo);
+      await pumpApp(
+        tester,
+        signedIn: false,
+        location: '/animais',
+        animals: repo,
+      );
 
       expect(find.text('Novo'), findsOneWidget);
       final novoCard = find.ancestor(
@@ -123,7 +143,13 @@ void main() {
           ),
         )
         ..watchGate = Completer<void>();
-      await pumpApp(tester, signedIn: false, animals: repo, settle: false);
+      await pumpApp(
+        tester,
+        signedIn: false,
+        location: '/animais',
+        animals: repo,
+        settle: false,
+      );
       await tester.pump(const Duration(milliseconds: 100));
 
       expect(find.byType(PaSkeleton), findsWidgets);
@@ -136,7 +162,7 @@ void main() {
     });
 
     testWidgets('sem publicados mostra o estado vazio (CA-27)', (tester) async {
-      await pumpApp(tester, signedIn: false);
+      await pumpApp(tester, signedIn: false, location: '/animais');
       expect(find.text('Nenhum animal no catálogo agora'), findsOneWidget);
     });
 
@@ -152,7 +178,12 @@ void main() {
             ),
           )
           ..failWatch = true;
-        await pumpApp(tester, signedIn: false, animals: repo);
+        await pumpApp(
+          tester,
+          signedIn: false,
+          location: '/animais',
+          animals: repo,
+        );
         expect(
           find.text('Não foi possível carregar os animais'),
           findsOneWidget,
@@ -179,12 +210,24 @@ void main() {
             ),
           );
         }
-        await pumpApp(tester, signedIn: false, size: phone, animals: repo);
+        await pumpApp(
+          tester,
+          signedIn: false,
+          location: '/animais',
+          size: phone,
+          animals: repo,
+        );
         var w = tester.getSize(find.byType(AnimalCatalogCard).first).width;
         expect(((phone.width - 32) / w).round(), 2);
         expect(tester.takeException(), isNull);
 
-        await pumpApp(tester, signedIn: false, size: desktop, animals: repo);
+        await pumpApp(
+          tester,
+          signedIn: false,
+          location: '/animais',
+          size: desktop,
+          animals: repo,
+        );
         w = tester.getSize(find.byType(AnimalCatalogCard).first).width;
         expect(w, greaterThanOrEqualTo(250));
         expect(tester.takeException(), isNull);
@@ -195,7 +238,12 @@ void main() {
       'a home muda em tempo real: publicar aparece, retirar some, editar atualiza (CA-22, CA-23)',
       (tester) async {
         final repo = InMemoryAnimalRepository()..seed(completeAnimal('a1'));
-        await pumpApp(tester, signedIn: false, animals: repo);
+        await pumpApp(
+          tester,
+          signedIn: false,
+          location: '/animais',
+          animals: repo,
+        );
         expect(find.byType(AnimalCatalogCard), findsNothing);
 
         await repo.publish('a1');

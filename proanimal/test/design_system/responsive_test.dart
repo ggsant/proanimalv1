@@ -51,6 +51,7 @@ void main() {
           tester,
           size: size,
           signedIn: false,
+          location: '/animais',
           animals: withAnimals(),
         );
         expect(find.text('Mel'), findsNothing, reason: 'rascunho não aparece');
@@ -58,12 +59,18 @@ void main() {
       });
 
       testWidgets('home vazia e com erro', (tester) async {
-        await pumpApp(tester, size: size, signedIn: false);
+        await pumpApp(
+          tester,
+          size: size,
+          signedIn: false,
+          location: '/animais',
+        );
         expectNoHorizontalScroll(tester);
         await pumpApp(
           tester,
           size: size,
           signedIn: false,
+          location: '/animais',
           animals: InMemoryAnimalRepository()..failWatch = true,
         );
         expectNoHorizontalScroll(tester);
@@ -76,6 +83,7 @@ void main() {
           tester,
           size: size,
           signedIn: false,
+          location: '/animais',
           animals: withAnimals(),
         );
         expectNoHorizontalScroll(tester);

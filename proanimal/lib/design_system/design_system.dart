@@ -4,6 +4,7 @@
 library;
 
 export 'brand/brand_config.dart';
+export 'components/pa_arch_photo_card.dart';
 export 'components/pa_avatar.dart';
 export 'components/pa_banner.dart';
 export 'components/pa_brand_mark.dart';
@@ -15,7 +16,9 @@ export 'components/pa_empty_state.dart';
 export 'components/pa_file_field.dart';
 export 'components/pa_form_section.dart';
 export 'components/pa_card_grid.dart';
+export 'components/pa_hero_band.dart';
 export 'components/pa_icon_button.dart';
+export 'components/pa_numbered_card.dart';
 export 'components/pa_image_gallery.dart';
 export 'components/pa_password_field.dart';
 export 'components/pa_photo_field.dart';
@@ -23,6 +26,7 @@ export 'components/pa_proportion_bar.dart';
 export 'components/pa_search_field.dart';
 export 'components/pa_sheet.dart';
 export 'components/pa_skeleton.dart';
+export 'components/pa_stat_band.dart';
 export 'components/pa_stat_card.dart';
 export 'components/pa_status_badge.dart';
 export 'components/pa_tappable.dart';
