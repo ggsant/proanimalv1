@@ -60,8 +60,13 @@ void main() {
     testWidgets('a aba "Como ajudar" leva à página e fica marcada', (
       tester,
     ) async {
-      await openPage(tester, location: '/');
-      await tester.tap(find.text('Como ajudar'));
+      await openPage(tester, location: '/animais');
+      await tester.tap(
+        find.descendant(
+          of: find.byType(PaPublicHeader),
+          matching: find.text('Como ajudar'),
+        ),
+      );
       await tester.pumpAndSettle();
       expect(currentPath(tester), '/como-ajudar');
       expect(find.text('Doe em dinheiro'), findsOneWidget);

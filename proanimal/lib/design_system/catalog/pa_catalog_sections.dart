@@ -1014,3 +1014,121 @@ class CatalogSummaryAndAvatarSection extends StatelessWidget {
     );
   }
 }
+
+// ---------------------------------------------------------------- página inicial
+
+class CatalogHomeSection extends StatelessWidget {
+  const CatalogHomeSection({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return _CatalogSection(
+      title: 'Página inicial: abertura, números, cartão numerado e rodapé com links',
+      note:
+          'PaHeroBand (fundo suave com formas circulares; texto à esquerda e '
+          'conteúdo de apoio à direita, empilhado abaixo de 1024 px), '
+          'PaArchPhotoCard (foto em arco com o nome numa pílula; um só controle '
+          'com onPressed), PaStatBand (faixa escura de números, lida como '
+          '"rótulo: valor"), PaNumberedCard (link sem onPressed fica '
+          'desabilitado) e PaPublicFooter com links (sem onPressed: texto com '
+          '"Em breve").',
+      children: [
+        _Row(
+          label: 'PaHeroBand + PaArchPhotoCard',
+          child: SizedBox(
+            width: 1100,
+            child: PaHeroBand(
+              leading: Builder(
+                builder: (context) => Text(
+                  'Resgatamos, acolhemos e damos um novo rumo à vida dos peludos',
+                  style: context.pa.text.displaySmall,
+                ),
+              ),
+              trailing: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: PaArchPhotoCard(label: 'Bolt', onPressed: () {}),
+                  ),
+                  const SizedBox(width: PaSpace.lg),
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.only(top: PaSpace.xxxl),
+                      child: PaArchPhotoCard(label: 'Thor', onPressed: () {}),
+                    ),
+                  ),
+                  const SizedBox(width: PaSpace.lg),
+                  const Expanded(
+                    child: Padding(
+                      padding: EdgeInsets.only(top: PaSpace.xl),
+                      child: PaArchPhotoCard(label: 'Mel'),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        _Row(
+          label: 'PaStatBand',
+          child: const SizedBox(
+            width: 1100,
+            child: PaStatBand(
+              items: [
+                PaStatBandItem(value: '+ de 1592', label: 'animais resgatados'),
+                PaStatBandItem(value: '+ de 37', label: 'gatos adotados'),
+                PaStatBandItem(value: '+ de 1498', label: 'cães adotados'),
+              ],
+            ),
+          ),
+        ),
+        _Row(
+          label: 'PaNumberedCard',
+          child: Wrap(
+            spacing: PaSpace.lg,
+            runSpacing: PaSpace.lg,
+            children: [
+              SizedBox(
+                width: 320,
+                child: PaNumberedCard(
+                  number: '01',
+                  title: 'Adote',
+                  text: 'Dar um lar libera espaço para o próximo resgate.',
+                  linkLabel: 'Ver animais',
+                  onPressed: () {},
+                ),
+              ),
+              const SizedBox(
+                width: 320,
+                child: PaNumberedCard(
+                  number: '03',
+                  title: 'Seja voluntário',
+                  text: 'Link sem ação: desabilitado.',
+                  linkLabel: 'Escolher uma área',
+                ),
+              ),
+            ],
+          ),
+        ),
+        _Row(
+          label: 'PaPublicFooter com links',
+          child: SizedBox(
+            width: 1100,
+            child: PaPublicFooter(
+              title: 'Grupo ProAnimal de São Carlos',
+              description: 'Proteção e adoção responsável de cães e gatos.',
+              lines: const [
+                'contato@proanimal.example · (16) 90000-0000 (fictício)',
+              ],
+              links: [
+                PaFooterLink(label: 'Animais', onPressed: () {}),
+                PaFooterLink(label: 'Sobre a ONG', onPressed: () {}),
+                const PaFooterLink(label: 'Fale conosco'),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}

@@ -29,6 +29,7 @@ import '../features/finance/state/public_ledger_controller.dart';
 import '../shared/app_clock.dart';
 import '../features/auth/pages/login_page.dart';
 import '../features/auth/state/auth_controller.dart';
+import '../features/animals/pages/animals_catalog_page.dart';
 import '../features/home/home_page.dart';
 import 'not_found_page.dart';
 
@@ -86,6 +87,15 @@ GoRouter createRouter({
               PublishedAnimalsController(context.read<AnimalRepository>())
                 ..start(),
           child: const HomePage(),
+        ),
+      ),
+      GoRoute(
+        path: '/animais',
+        builder: (context, state) => ChangeNotifierProvider(
+          create: (context) =>
+              PublishedAnimalsController(context.read<AnimalRepository>())
+                ..start(),
+          child: const AnimalsCatalogPage(),
         ),
       ),
       GoRoute(

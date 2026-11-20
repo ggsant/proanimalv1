@@ -79,7 +79,12 @@ void main() {
     testWidgets(
       'abas Animais, Como ajudar e Sobre a ONG; Animais é a atual (CA-01)',
       (tester) async {
-        await pumpApp(tester, signedIn: false, animals: threeAnimals());
+        await pumpApp(
+          tester,
+          signedIn: false,
+          location: '/animais',
+          animals: threeAnimals(),
+        );
         final header = find.byType(PaPublicHeader);
         expect(
           find.descendant(of: header, matching: find.text('Animais')),
@@ -107,9 +112,20 @@ void main() {
     testWidgets(
       'Sobre a ONG e Como ajudar levam às suas páginas, sem "Em breve" (demandas 004 e 006)',
       (tester) async {
-        await pumpApp(tester, signedIn: false, animals: threeAnimals());
-        expect(find.text('· Em breve'), findsNothing);
-        await tester.tap(find.text('Sobre a ONG'));
+        await pumpApp(
+          tester,
+          signedIn: false,
+          location: '/animais',
+          animals: threeAnimals(),
+        );
+        // Só "Fale conosco" (sem página) segue "Em breve" no cabeçalho.
+        expect(find.text('· Em breve'), findsOneWidget);
+        await tester.tap(
+          find.descendant(
+            of: find.byType(PaPublicHeader),
+            matching: find.text('Sobre a ONG'),
+          ),
+        );
         await tester.pumpAndSettle();
         expect(currentPath(tester), '/sobre');
         await tester.tap(
@@ -138,13 +154,18 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(currentPath(tester), '/');
+      expect(currentPath(tester), '/animais');
     });
 
     testWidgets(
-      'rodapé com as informações do grupo, sem repetir as abas (CA-04)',
+      'rodapé com as informações do grupo e os links das páginas (CA-04)',
       (tester) async {
-        await pumpApp(tester, signedIn: false, animals: threeAnimals());
+        await pumpApp(
+          tester,
+          signedIn: false,
+          location: '/animais',
+          animals: threeAnimals(),
+        );
         final footer = find.byType(PaPublicFooter);
         await tester.scrollUntilVisible(
           footer,
@@ -175,13 +196,25 @@ void main() {
           ),
           findsOneWidget,
         );
+        for (final link in [
+          'Animais',
+          'Prestação de contas',
+          'Como ajudar',
+          'Sobre a ONG',
+        ]) {
+          expect(
+            find.descendant(of: footer, matching: find.text(link)),
+            findsOneWidget,
+            reason: link,
+          );
+        }
+        // Sem página: texto com o aviso, não um link.
         expect(
-          find.descendant(of: footer, matching: find.text('Como ajudar')),
-          findsNothing,
-        );
-        expect(
-          find.descendant(of: footer, matching: find.text('Sobre a ONG')),
-          findsNothing,
+          find.descendant(
+            of: footer,
+            matching: find.text('Fale conosco · Em breve'),
+          ),
+          findsOneWidget,
         );
       },
     );
@@ -191,7 +224,12 @@ void main() {
     testWidgets(
       'por nome, raça e cidade, sem diferenciar acento nem maiúsculas (CA-05)',
       (tester) async {
-        await pumpApp(tester, signedIn: false, animals: threeAnimals());
+        await pumpApp(
+          tester,
+          signedIn: false,
+          location: '/animais',
+          animals: threeAnimals(),
+        );
         await search(tester, 'THOR');
         expect(shownNames(tester), ['Thor']);
         await search(tester, 'siames');
@@ -206,7 +244,12 @@ void main() {
     );
 
     testWidgets('o botão "Limpar busca" apaga o texto', (tester) async {
-      await pumpApp(tester, signedIn: false, animals: threeAnimals());
+      await pumpApp(
+        tester,
+        signedIn: false,
+        location: '/animais',
+        animals: threeAnimals(),
+      );
       await search(tester, 'mel');
       expect(shownNames(tester), ['Mel']);
       await tester.tap(find.byTooltip('Limpar busca'));
@@ -219,7 +262,12 @@ void main() {
     testWidgets(
       'espécie, porte, sexo e idade; tocar de novo desmarca (CA-06)',
       (tester) async {
-        await pumpApp(tester, signedIn: false, animals: threeAnimals());
+        await pumpApp(
+          tester,
+          signedIn: false,
+          location: '/animais',
+          animals: threeAnimals(),
+        );
         await tester.tap(chip('Gato'));
         await tester.pumpAndSettle();
         expect(shownNames(tester), ['Mel']);
@@ -244,7 +292,12 @@ void main() {
     testWidgets(
       'combinam entre si e com a busca; "Limpar filtros" restaura (CA-07)',
       (tester) async {
-        await pumpApp(tester, signedIn: false, animals: threeAnimals());
+        await pumpApp(
+          tester,
+          signedIn: false,
+          location: '/animais',
+          animals: threeAnimals(),
+        );
         await tester.tap(chip('Cão'));
         await tester.pumpAndSettle();
         expect(shownNames(tester), ['Thor', 'Bob']);
@@ -271,6 +324,7 @@ void main() {
           tester,
           size: phone,
           signedIn: false,
+          location: '/animais',
           animals: threeAnimals(),
         );
         expect(chip('Gato'), findsNothing);
@@ -295,6 +349,7 @@ void main() {
             tester,
             size: size,
             signedIn: false,
+            location: '/animais',
             animals: threeAnimals(),
           );
           expect(chip('Gato'), findsOneWidget);
@@ -308,7 +363,12 @@ void main() {
     testWidgets('nada encontrado mostra a mensagem e limpa tudo (CA-09)', (
       tester,
     ) async {
-      await pumpApp(tester, signedIn: false, animals: threeAnimals());
+      await pumpApp(
+        tester,
+        signedIn: false,
+        location: '/animais',
+        animals: threeAnimals(),
+      );
       await search(tester, 'zebra');
       expect(find.text('Nenhum animal encontrado'), findsOneWidget);
       await reveal(tester, find.text('Limpar busca e filtros'));
@@ -321,7 +381,7 @@ void main() {
     testWidgets(
       'sem animais publicados mantém a mensagem do catálogo vazio e esconde a busca (CA-09)',
       (tester) async {
-        await pumpApp(tester, signedIn: false);
+        await pumpApp(tester, signedIn: false, location: '/animais');
         expect(find.text('Nenhum animal no catálogo agora'), findsOneWidget);
         expect(find.byType(PaSearchField), findsNothing);
       },
@@ -330,7 +390,12 @@ void main() {
 
   group('Card abre o animal (RF-06)', () {
     testWidgets('clique abre /animais/:id do animal (CA-10)', (tester) async {
-      await pumpApp(tester, signedIn: false, animals: threeAnimals());
+      await pumpApp(
+        tester,
+        signedIn: false,
+        location: '/animais',
+        animals: threeAnimals(),
+      );
       await reveal(tester, find.text('Mel'));
       await tester.tap(find.text('Mel'));
       await tester.pumpAndSettle();
@@ -341,7 +406,12 @@ void main() {
     testWidgets('teclado: Tab chega ao card e Enter abre (CA-10)', (
       tester,
     ) async {
-      await pumpApp(tester, signedIn: false, animals: threeAnimals());
+      await pumpApp(
+        tester,
+        signedIn: false,
+        location: '/animais',
+        animals: threeAnimals(),
+      );
       final reached = await tabUntilFocusInside(
         tester,
         (c) => c.findAncestorWidgetOfExactType<AnimalCatalogCard>() != null,
@@ -356,7 +426,12 @@ void main() {
       'o card é um único controle com o resumo lido por leitor de tela',
       (tester) async {
         final handle = tester.ensureSemantics();
-        await pumpApp(tester, signedIn: false, animals: threeAnimals());
+        await pumpApp(
+          tester,
+          signedIn: false,
+          location: '/animais',
+          animals: threeAnimals(),
+        );
         expect(
           find.bySemanticsLabel(RegExp('^Mel\\. .*Disponível')),
           findsOneWidget,
