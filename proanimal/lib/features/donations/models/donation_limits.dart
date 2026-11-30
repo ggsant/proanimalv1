@@ -16,10 +16,11 @@ abstract final class DonationLimits {
   static const int maxOptions = 20;
 }
 
-/// Valor sugerido, chave Pix e textos fixos e fictícios (decisão da
-/// responsável: por enquanto não são configuráveis).
+/// Valores sugeridos e chave Pix fixos (decisão da responsável: por enquanto
+/// não são configuráveis). A chave Pix é a real, informada por ela.
 abstract final class DonationConstants {
   static const List<int> suggestedAmountsCents = [2500, 5000, 10000, 20000];
-  static const String pixKey = 'contato@proanimal.example';
+  static const String pixKey = 'ajudaproanimal@gmail.com';
+  static const String pixQrAsset = 'assets/pix/qr-code-pix.png';
   static const String pixMethod = 'Pix';
 }

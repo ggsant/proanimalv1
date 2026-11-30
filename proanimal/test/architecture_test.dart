@@ -137,6 +137,11 @@ void main() {
         'example.com',
         'proanimal.example',
       ];
+      // Contato e chave Pix públicos da ONG, informados pela responsável.
+      const allowedEmails = [
+        'proanimalsaocarlos@gmail.com',
+        'ajudaproanimal@gmail.com',
+      ];
       final keyPatterns = [
         RegExp(r'AIza[0-9A-Za-z_\-]{20,}'),
         RegExp(r'-----BEGIN [A-Z ]*PRIVATE KEY-----'),
@@ -163,7 +168,8 @@ void main() {
         }
         for (final m in emailPattern.allMatches(text)) {
           final email = m.group(0)!;
-          if (!allowedDomains.any(email.endsWith)) {
+          if (!allowedDomains.any(email.endsWith) &&
+              !allowedEmails.contains(email)) {
             violations.add('$path: $email');
           }
         }

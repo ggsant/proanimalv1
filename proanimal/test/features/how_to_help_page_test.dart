@@ -1,7 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
+import 'package:proanimal/app/pro_animal_brand.dart';
+import 'package:proanimal/features/about/about_content.dart';
+import 'package:proanimal/features/about/state/external_link_opener.dart';
+import 'package:proanimal/features/about/widgets/about_sections.dart';
 import 'package:proanimal/design_system/design_system.dart';
+import 'package:proanimal/features/animals/models/animal_enums.dart';
 import 'package:proanimal/features/donations/models/donation_need.dart';
 import 'package:proanimal/features/donations/models/donation_options.dart';
 import 'package:proanimal/features/donations/models/donation_status.dart';
@@ -71,8 +77,7 @@ void main() {
       expect(currentPath(tester), '/como-ajudar');
       expect(find.text('Doe em dinheiro'), findsOneWidget);
       expect(find.text('Doe materiais'), findsOneWidget);
-      expect(find.text('Sobre a ONG'), findsOneWidget);
-      expect(find.text('Em breve'), findsWidgets);
+      expect(find.text('Sobre a ONG'), findsWidgets);
     });
 
     testWidgets('endereço direto abre a página, sem login', (tester) async {
@@ -80,7 +85,6 @@ void main() {
       expect(currentPath(tester), '/como-ajudar');
       expect(find.text('Como ajudar'), findsWidgets);
       for (final text in [
-        'Seja voluntário',
         'Adote',
         'Divulgue',
         'Já fiz o Pix, avisar a equipe',
@@ -89,6 +93,24 @@ void main() {
       ]) {
         expect(find.text(text), findsOneWidget, reason: text);
       }
+    });
+
+    testWidgets('cartão "Sobre a ONG" leva à página Sobre', (tester) async {
+      await openPage(tester);
+      await tapVisible(tester, find.text('Conhecer a ONG'));
+      expect(currentPath(tester), '/sobre');
+    });
+
+    testWidgets('Divulgue: Instagram e Facebook abrem as redes', (
+      tester,
+    ) async {
+      final env = await openPage(tester);
+      await tapVisible(tester, find.text('Instagram'));
+      await tapVisible(tester, find.text('Facebook'));
+      expect(env.linkOpener.opened, [
+        'https://www.instagram.com/proanimalsaocarlos',
+        'https://www.facebook.com/proanimalsaocarlos',
+      ]);
     });
 
     testWidgets('"Ver animais" leva à lista', (tester) async {
@@ -102,6 +124,130 @@ void main() {
       expect(find.text('Doe em dinheiro'), findsOneWidget);
       await openPage(tester, size: tablet);
       expect(find.text('Doe materiais'), findsOneWidget);
+    });
+  });
+
+  group('Abertura com a foto de um animal', () {
+    testWidgets('mostra o destaque e o primeiro animal Disponível', (
+      tester,
+    ) async {
+      await pumpApp(
+        tester,
+        signedIn: false,
+        location: '/como-ajudar',
+        animals: InMemoryAnimalRepository()
+          ..seed(
+            completeAnimal(
+              'a1',
+              name: 'Thor',
+              status: AnimalStatus.published,
+              publishedAt: DateTime.now(),
+            ),
+          ),
+        donationCatalog: catalogWithSuggested(),
+      );
+      expect(
+        find.text('Animais que transformam lares, momentos e histórias'),
+        findsOneWidget,
+      );
+      expect(find.byType(PaArchPhotoCard), findsOneWidget);
+    });
+
+    testWidgets('sem animais Disponível, some a foto e o resto fica', (
+      tester,
+    ) async {
+      await openPage(tester);
+      expect(find.byType(PaArchPhotoCard), findsNothing);
+      expect(find.text('Doe em dinheiro'), findsOneWidget);
+    });
+  });
+
+  group('Voluntariado (só em Como ajudar)', () {
+    Future<void> pumpVolunteer(
+      WidgetTester tester,
+      FakeExternalLinkOpener opener,
+      List<VolunteerArea> areas,
+    ) async {
+      tester.view.physicalSize = desktop;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        Provider<ExternalLinkOpener>.value(
+          value: opener,
+          child: MaterialApp(
+            theme: buildPaTheme(proAnimalBrand),
+            home: Scaffold(
+              body: SingleChildScrollView(child: AboutVolunteer(areas: areas)),
+            ),
+          ),
+        ),
+      );
+    }
+
+    testWidgets('a página mostra o título e as quatro áreas com botão', (
+      tester,
+    ) async {
+      await openPage(tester);
+      await tester.ensureVisible(find.text(AboutContent.volunteerTitle));
+      expect(find.text(AboutContent.volunteerTitle), findsOneWidget);
+      for (final a in [
+        'Limpeza',
+        'Passeio',
+        'Mídias digitais',
+        'Foto e filmagem',
+      ]) {
+        expect(find.text('$a:'), findsOneWidget);
+      }
+      final buttons = tester.widgetList<PaButton>(
+        find.widgetWithText(PaButton, 'Clique aqui'),
+      );
+      expect(buttons, hasLength(4));
+      expect(buttons.every((b) => b.onPressed != null), isTrue);
+    });
+
+    test('as quatro áreas reais têm o link do formulário', () {
+      final urls = {
+        for (final a in AboutContent.volunteerAreas) a.label: a.formUrl,
+      };
+      expect(urls.keys, [
+        'Limpeza',
+        'Passeio',
+        'Mídias digitais',
+        'Foto e filmagem',
+      ]);
+      for (final url in urls.values) {
+        expect(url, startsWith('https://docs.google.com/forms/'));
+      }
+    });
+
+    testWidgets('com link: abre o endereço da área tocada', (tester) async {
+      final opener = FakeExternalLinkOpener();
+      await pumpVolunteer(tester, opener, const [
+        VolunteerArea(label: 'Limpeza', formUrl: 'https://forms.example/a'),
+        VolunteerArea(label: 'Passeio', formUrl: 'https://forms.example/b'),
+      ]);
+      await tapVisible(
+        tester,
+        find.widgetWithText(PaButton, 'Clique aqui').at(1),
+      );
+      expect(opener.opened, ['https://forms.example/b']);
+      expect(find.text('Em breve'), findsNothing);
+    });
+
+    testWidgets('sem link: botão desabilitado e "Em breve" em texto', (
+      tester,
+    ) async {
+      final opener = FakeExternalLinkOpener();
+      await pumpVolunteer(tester, opener, const [
+        VolunteerArea(label: 'Limpeza'),
+        VolunteerArea(label: 'Passeio'),
+      ]);
+      final buttons = tester.widgetList<PaButton>(
+        find.widgetWithText(PaButton, 'Clique aqui'),
+      );
+      expect(buttons.every((b) => b.onPressed == null), isTrue);
+      expect(find.text('Em breve'), findsNWidgets(2));
+      expect(opener.opened, isEmpty);
     });
   });
 
@@ -119,8 +265,7 @@ void main() {
       ]) {
         expect(find.text(label), findsOneWidget, reason: label);
       }
-      await tester.tap(find.text('R\$ 100'));
-      await tester.pumpAndSettle();
+      await tapVisible(tester, find.text('R\$ 100'));
       final chip = tester.widget<PaChoiceChip>(
         find.widgetWithText(PaChoiceChip, 'R\$ 100'),
       );
@@ -131,7 +276,7 @@ void main() {
       expect(other.selected, isFalse);
     });
 
-    testWidgets('"Copiar chave" copia a chave fictícia e confirma em texto', (
+    testWidgets('"Copiar chave" copia a chave Pix e confirma em texto', (
       tester,
     ) async {
       String? copied;
@@ -151,16 +296,16 @@ void main() {
         ),
       );
       await openPage(tester);
-      await tester.tap(find.text('Copiar chave'));
+      await tapVisible(tester, find.text('Copiar chave'));
       await tester.pumpAndSettle();
-      expect(copied, 'contato@proanimal.example');
+      expect(copied, 'ajudaproanimal@gmail.com');
       expect(find.text('Chave copiada.'), findsOneWidget);
     });
   });
 
   group('Aviso do Pix (CA-03, CA-04, CA-08, CA-09)', () {
     Future<void> openNotice(WidgetTester tester, {String? amount}) async {
-      if (amount != null) await tester.tap(find.text(amount));
+      if (amount != null) await tapVisible(tester, find.text(amount));
       await tester.pumpAndSettle();
       await tapVisible(tester, find.text('Já fiz o Pix, avisar a equipe'));
     }
@@ -420,8 +565,7 @@ void main() {
         findsOneWidget,
       );
       catalog.failWatch = false;
-      await tester.tap(find.text('Tentar novamente'));
-      await tester.pumpAndSettle();
+      await tapVisible(tester, find.text('Tentar novamente'));
       expect(find.text('Ração para cães adultos'), findsOneWidget);
     });
 

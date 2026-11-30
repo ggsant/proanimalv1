@@ -1,12 +1,18 @@
 /// Informações do grupo mostradas no rodapé público.
 ///
-/// **Provisório:** textos e contato copiados do protótipo (o contato é
-/// fictício). A ONG precisa fornecer os dados reais.
+/// Textos do protótipo; o contato (e-mail, Instagram e CNPJ) é o real,
+/// informado pela responsável.
 abstract final class PublicInfo {
   static const String name = 'Grupo ProAnimal de São Carlos';
   static const String description =
       'Proteção e adoção responsável de cães e gatos.';
+  static const String instagramUrl =
+      'https://www.instagram.com/proanimalsaocarlos';
+  static const String facebookUrl =
+      'https://www.facebook.com/proanimalsaocarlos';
   static const List<String> contactLines = [
-    'contato@proanimal.example · (16) 90000-0000 (fictício)',
+    'Contato: proanimalsaocarlos@gmail.com',
+    'Instagram: @proanimalsaocarlos',
+    'CNPJ: 42.403.496/0001-94',
   ];
 }

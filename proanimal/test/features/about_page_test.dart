@@ -1,64 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:go_router/go_router.dart';
-import 'package:provider/provider.dart';
-import 'package:proanimal/app/pro_animal_brand.dart';
-import 'package:proanimal/features/about/state/external_link_opener.dart';
 import 'package:proanimal/design_system/design_system.dart';
 import 'package:proanimal/features/about/about_content.dart';
 import 'package:proanimal/features/about/pages/about_page.dart';
 
 import '../support/test_app.dart';
 import '../support/ui_helpers.dart';
-
-/// Monta só a página, com áreas que têm links de teste (**não** são links
-/// reais: os verdadeiros ainda não foram enviados pela responsável).
-Future<void> pumpAboutWithLinks(
-  WidgetTester tester,
-  FakeExternalLinkOpener opener,
-) async {
-  useScreen(tester, desktop);
-  await tester.pumpWidget(const SizedBox());
-  final router = GoRouter(
-    routes: [
-      GoRoute(
-        path: '/',
-        builder: (_, _) => const AboutPage(
-          volunteerAreas: [
-            VolunteerArea(
-              label: 'Limpeza',
-              formUrl: 'https://forms.example/limpeza',
-            ),
-            VolunteerArea(
-              label: 'Passeio',
-              formUrl: 'https://forms.example/passeio',
-            ),
-            VolunteerArea(
-              label: 'Mídias digitais',
-              formUrl: 'https://forms.example/midias',
-            ),
-            VolunteerArea(
-              label: 'Foto e filmagem',
-              formUrl: 'https://forms.example/foto',
-            ),
-          ],
-        ),
-      ),
-    ],
-  );
-  addTearDown(router.dispose);
-  await tester.pumpWidget(
-    Provider<ExternalLinkOpener>.value(
-      value: opener,
-      child: MaterialApp.router(
-        theme: buildPaTheme(proAnimalBrand),
-        routerConfig: router,
-      ),
-    ),
-  );
-  await tester.pumpAndSettle();
-}
 
 /// Demanda 006: página Sobre a ONG (`/sobre`).
 void main() {
@@ -153,49 +101,10 @@ void main() {
       expect(currentPath(tester), '/prestacao-de-contas');
     });
 
-    testWidgets('CA-06 quatro áreas, cada uma com um botão', (tester) async {
+    testWidgets('o voluntariado não aparece em Sobre a ONG', (tester) async {
       await openAbout(tester);
-      expect(find.text(AboutContent.volunteerTitle), findsOneWidget);
-      for (final a in [
-        'Limpeza',
-        'Passeio',
-        'Mídias digitais',
-        'Foto e filmagem',
-      ]) {
-        expect(find.text('$a:'), findsOneWidget);
-      }
-      expect(find.widgetWithText(PaButton, 'Clique aqui'), findsNWidgets(4));
-    });
-  });
-
-  group('formulários externos (CA-07, CA-08)', () {
-    testWidgets('CA-08 sem link: botão desabilitado e "Em breve" em texto', (
-      tester,
-    ) async {
-      final env = await openAbout(tester);
-      final buttons = tester.widgetList<PaButton>(
-        find.widgetWithText(PaButton, 'Clique aqui'),
-      );
-      expect(buttons.every((b) => b.onPressed == null), isTrue);
-      expect(find.text('Em breve'), findsNWidgets(4));
-      await tapVisible(
-        tester,
-        find.widgetWithText(PaButton, 'Clique aqui').first,
-      );
-      expect(env.linkOpener.opened, isEmpty);
-    });
-
-    testWidgets('CA-07 com link: abre o endereço da área tocada', (
-      tester,
-    ) async {
-      final opener = FakeExternalLinkOpener();
-      await pumpAboutWithLinks(tester, opener);
-      await tapVisible(
-        tester,
-        find.widgetWithText(PaButton, 'Clique aqui').at(1),
-      );
-      expect(opener.opened, ['https://forms.example/passeio']);
-      expect(find.text('Em breve'), findsNothing);
+      expect(find.text(AboutContent.volunteerTitle), findsNothing);
+      expect(find.widgetWithText(PaButton, 'Clique aqui'), findsNothing);
     });
   });
 
@@ -241,7 +150,6 @@ void main() {
         'História ProAnimal',
         'Não compre, adote!',
         AboutContent.helpTitle,
-        AboutContent.volunteerTitle,
       ]) {
         final node = tester.getSemantics(find.text(t));
         expect(node.flagsCollection.isHeader, isTrue, reason: t);

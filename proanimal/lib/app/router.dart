@@ -113,10 +113,19 @@ GoRouter createRouter({
       ),
       GoRoute(
         path: '/como-ajudar',
-        builder: (context, state) => ChangeNotifierProvider(
-          create: (context) => DonationCatalogController(
-            context.read<DonationCatalogRepository>(),
-          )..start(),
+        builder: (context, state) => MultiProvider(
+          providers: [
+            ChangeNotifierProvider(
+              create: (context) => DonationCatalogController(
+                context.read<DonationCatalogRepository>(),
+              )..start(),
+            ),
+            ChangeNotifierProvider(
+              create: (context) =>
+                  PublishedAnimalsController(context.read<AnimalRepository>())
+                    ..start(),
+            ),
+          ],
           child: const HowToHelpPage(),
         ),
       ),

@@ -192,7 +192,21 @@ void main() {
         expect(
           find.descendant(
             of: footer,
-            matching: find.textContaining('contato@'),
+            matching: find.text('Contato: proanimalsaocarlos@gmail.com'),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(
+            of: footer,
+            matching: find.text('Instagram: @proanimalsaocarlos'),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(
+            of: footer,
+            matching: find.text('CNPJ: 42.403.496/0001-94'),
           ),
           findsOneWidget,
         );

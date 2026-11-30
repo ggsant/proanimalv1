@@ -1025,7 +1025,8 @@ class CatalogHomeSection extends StatelessWidget {
     return _CatalogSection(
       title: 'Página inicial: abertura, números, cartão numerado e rodapé com links',
       note:
-          'PaHeroBand (fundo suave com formas circulares; texto à esquerda e '
+          'PaHeroBand (fundo suave com formas circulares, ou patinhas com '
+          'shapes: PaHeroShapes.paws; texto à esquerda e '
           'conteúdo de apoio à direita, empilhado abaixo de 1024 px), '
           'PaArchPhotoCard (foto em arco com o nome numa pílula; um só controle '
           'com onPressed), PaStatBand (faixa escura de números, lida como '
@@ -1033,6 +1034,21 @@ class CatalogHomeSection extends StatelessWidget {
           'desabilitado) e PaPublicFooter com links (sem onPressed: texto com '
           '"Em breve").',
       children: [
+        _Row(
+          label: 'PaHeroBand com patinhas',
+          child: SizedBox(
+            width: 1100,
+            child: PaHeroBand(
+              shapes: PaHeroShapes.paws,
+              leading: Builder(
+                builder: (context) => Text(
+                  'Animais que transformam lares, momentos e histórias',
+                  style: context.pa.text.displaySmall,
+                ),
+              ),
+            ),
+          ),
+        ),
         _Row(
           label: 'PaHeroBand + PaArchPhotoCard',
           child: SizedBox(
