@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
 
 import '../../design_system/design_system.dart';
+import '../about/state/external_link_opener.dart';
 import 'public_info.dart';
 
 /// Aba do cabeçalho público que a página atual representa.
@@ -24,6 +26,9 @@ class PublicPageScaffold extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final compact = context.windowSize == PaWindowSize.compact;
+    // "Fale conosco" não é uma página: abre o WhatsApp numa nova aba.
+    void contactUs() =>
+        context.read<ExternalLinkOpener>().open(PublicInfo.whatsappUrl);
     return Scaffold(
       body: Column(
         children: [
@@ -56,7 +61,7 @@ class PublicPageScaffold extends StatelessWidget {
                 selected: current == PublicTab.about,
                 onPressed: () => context.go('/sobre'),
               ),
-              const PaHeaderTab(label: 'Fale conosco', hint: 'Em breve'),
+              PaHeaderTab(label: 'Fale conosco', onPressed: contactUs),
             ],
             actions: [
               PaButton(
@@ -98,7 +103,10 @@ class PublicPageScaffold extends StatelessWidget {
                             label: 'Sobre a ONG',
                             onPressed: () => context.go('/sobre'),
                           ),
-                          const PaFooterLink(label: 'Fale conosco'),
+                          PaFooterLink(
+                            label: 'Fale conosco',
+                            onPressed: contactUs,
+                          ),
                         ],
                       ),
                     ),

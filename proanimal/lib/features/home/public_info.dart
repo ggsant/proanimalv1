@@ -10,6 +10,10 @@ abstract final class PublicInfo {
       'https://www.instagram.com/proanimalsaocarlos';
   static const String facebookUrl =
       'https://www.facebook.com/proanimalsaocarlos';
+
+  /// Conversa no WhatsApp do grupo, aberta por "Fale conosco".
+  static const String whatsappUrl =
+      'https://api.whatsapp.com/send/?phone=5516997326643&text&type=phone_number&app_absent=0';
   static const List<String> contactLines = [
     'Contato: proanimalsaocarlos@gmail.com',
     'Instagram: @proanimalsaocarlos',

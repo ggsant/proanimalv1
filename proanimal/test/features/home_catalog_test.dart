@@ -118,8 +118,7 @@ void main() {
           location: '/animais',
           animals: threeAnimals(),
         );
-        // Só "Fale conosco" (sem página) segue "Em breve" no cabeçalho.
-        expect(find.text('· Em breve'), findsOneWidget);
+        expect(find.text('· Em breve'), findsNothing);
         await tester.tap(
           find.descendant(
             of: find.byType(PaPublicHeader),
@@ -222,12 +221,8 @@ void main() {
             reason: link,
           );
         }
-        // Sem página: texto com o aviso, não um link.
         expect(
-          find.descendant(
-            of: footer,
-            matching: find.text('Fale conosco · Em breve'),
-          ),
+          find.descendant(of: footer, matching: find.text('Fale conosco')),
           findsOneWidget,
         );
       },
