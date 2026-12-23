@@ -25,6 +25,9 @@ abstract class PaFooterLink with _$PaFooterLink {
 /// linhas de contato e links, recebidos por parâmetro (nada de texto da marca
 /// fixo aqui). Os links ficam ao lado do texto na largura expandida e abaixo
 /// dele nas demais.
+/// Largura máxima da coluna de links no layout largo.
+const double _linksMaxWidth = 420;
+
 class PaPublicFooter extends StatelessWidget {
   const PaPublicFooter({
     super.key,
@@ -76,7 +79,15 @@ class PaPublicFooter extends StatelessWidget {
                   children: [
                     Expanded(child: info),
                     const SizedBox(width: PaSpace.xl),
-                    Flexible(child: linkWrap),
+                    // Largura máxima fixa (sem flex): assim a altura que o
+                    // Row informa antes do layout bate com a real, mesmo com
+                    // várias linhas de contato.
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(
+                        maxWidth: _linksMaxWidth,
+                      ),
+                      child: linkWrap,
+                    ),
                   ],
                 )
               : Column(

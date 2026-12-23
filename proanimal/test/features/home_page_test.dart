@@ -4,6 +4,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:proanimal/features/home/public_info.dart';
 import 'package:proanimal/design_system/design_system.dart';
 import 'package:proanimal/features/about/about_content.dart';
 import 'package:proanimal/features/animals/models/animal.dart';
@@ -313,7 +314,7 @@ void main() {
       expect(currentPath(tester), '/prestacao-de-contas');
     });
 
-    testWidgets('cabeçalho: Início ativo e Fale conosco em breve (CA-12)', (
+    testWidgets('cabeçalho: Início ativo e Fale conosco é um botão (CA-12)', (
       tester,
     ) async {
       final handle = tester.ensureSemantics();
@@ -333,18 +334,14 @@ void main() {
       );
       expect(animais.flagsCollection.isSelected, ui.Tristate.isFalse);
       expect(
-        find.descendant(of: header(), matching: find.text('Fale conosco')),
-        findsOneWidget,
-      );
-      expect(
-        find.descendant(of: header(), matching: find.text('· Em breve')),
-        findsOneWidget,
-      );
-      expect(
         find.descendant(
           of: header(),
           matching: find.widgetWithText(PaTappable, 'Fale conosco'),
         ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: header(), matching: find.text('· Em breve')),
         findsNothing,
       );
       handle.dispose();
@@ -386,9 +383,7 @@ void main() {
       expect(currentPath(tester), '/');
     });
 
-    testWidgets('rodapé com os 5 links; Fale conosco não navega (CA-13)', (
-      tester,
-    ) async {
+    testWidgets('rodapé com os 5 links (CA-13)', (tester) async {
       await openHome(tester);
       await showFooter(tester);
       Finder inFooter(String t) =>
@@ -406,12 +401,31 @@ void main() {
         await tester.pumpAndSettle();
         expect(currentPath(tester), path, reason: label);
       }
-      await openHome(tester);
-      await showFooter(tester);
-      expect(inFooter('Fale conosco · Em breve'), findsOneWidget);
-      await reveal(tester, inFooter('Fale conosco · Em breve'));
-      await tester.tap(inFooter('Fale conosco · Em breve'));
+    });
+
+    testWidgets('Fale conosco abre o WhatsApp sem sair da página', (
+      tester,
+    ) async {
+      final opener = FakeExternalLinkOpener();
+      await pumpApp(
+        tester,
+        signedIn: false,
+        animals: repoWith(five()),
+        linkOpener: opener,
+      );
+      await tester.tap(
+        find.descendant(of: header(), matching: find.text('Fale conosco')),
+      );
       await tester.pumpAndSettle();
+      await showFooter(tester);
+      final inFooter = find.descendant(
+        of: footer(),
+        matching: find.text('Fale conosco'),
+      );
+      await reveal(tester, inFooter);
+      await tester.tap(inFooter);
+      await tester.pumpAndSettle();
+      expect(opener.opened, [PublicInfo.whatsappUrl, PublicInfo.whatsappUrl]);
       expect(currentPath(tester), '/');
     });
   });

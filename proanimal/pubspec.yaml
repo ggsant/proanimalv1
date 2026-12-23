@@ -71,6 +71,7 @@ flutter:
 
   assets:
     - assets/brand/
+    - assets/pix/
 
   # Fontes variáveis (licença OFL, arquivos de licença ao lado). O peso é
   # escolhido por FontVariation nos tokens de tipografia.

@@ -81,11 +81,23 @@ abstract final class AboutContent {
   static const String volunteerClosing =
       'Venha fazer parte dessa rede de cuidado e amor pelos animais!';
 
-  /// Links dos formulários: **pendentes** (a responsável envia depois).
+  /// Links dos formulários (Google Forms) de cada área.
   static const List<VolunteerArea> volunteerAreas = [
-    VolunteerArea(label: 'Limpeza'),
-    VolunteerArea(label: 'Passeio'),
-    VolunteerArea(label: 'Mídias digitais'),
-    VolunteerArea(label: 'Foto e filmagem'),
+    VolunteerArea(
+      label: 'Limpeza',
+      formUrl: 'https://docs.google.com/forms/d/e/1FAIpQLSdBR17UlE_ONdYjFbOtgdOWjjfpRMif8e3KYnjpeGgJnfulpw/viewform',
+    ),
+    VolunteerArea(
+      label: 'Passeio',
+      formUrl: 'https://docs.google.com/forms/d/e/1FAIpQLSelYmMex1fpoTBNW2eh1yR2O_cDfTkv3VZVTQT3AewIBu06jQ/viewform',
+    ),
+    VolunteerArea(
+      label: 'Mídias digitais',
+      formUrl: 'https://docs.google.com/forms/d/14H4rgqiiQtjQYW09GtTboT8riOdgwpzVifVP8RJv2dQ/viewform?chromeless=1&edit_requested=true',
+    ),
+    VolunteerArea(
+      label: 'Foto e filmagem',
+      formUrl: 'https://docs.google.com/forms/d/12huPUCk61xJ7w2Di_Zj3xgRjb5IjEqRFZEBUxe_sBe0/viewform?chromeless=1&edit_requested=true',
+    ),
   ];
 }

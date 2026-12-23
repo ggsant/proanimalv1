@@ -147,5 +147,30 @@ void main() {
       );
       expect(tester.takeException(), isNull);
     });
+
+    testWidgets('PaHeroBand com patinhas desenha o fundo sem estourar', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(1280, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        host(
+          const PaHeroBand(
+            shapes: PaHeroShapes.paws,
+            leading: SizedBox(key: Key('l'), height: 100),
+          ),
+        ),
+      );
+      expect(find.byKey(const Key('l')), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(PaHeroBand),
+          matching: find.byType(CustomPaint),
+        ),
+        findsWidgets,
+      );
+      expect(tester.takeException(), isNull);
+    });
   });
 }
